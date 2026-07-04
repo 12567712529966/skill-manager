@@ -1,0 +1,10 @@
+/target
+**/*.rs.bk
+web/node_modules
+web/dist
+.ccb/
+my-registry/
+
+# Local registry data (never commit user databases)
+registry.sqlite
+registry.sqlite-*

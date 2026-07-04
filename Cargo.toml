@@ -1,0 +1,11 @@
+[workspace]
+members = [
+    "crates/skillmgr-core",
+    "crates/skillmgr-cli",
+    "crates/skillmgr-server",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
