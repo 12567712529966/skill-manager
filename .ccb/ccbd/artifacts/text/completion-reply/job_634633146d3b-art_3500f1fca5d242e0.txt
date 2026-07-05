@@ -1,0 +1,153 @@
+Now I have the full picture. The API **already returns `upstream`** (with `source`, `kind`, `commit`, `path`, `imported_at`), but the frontend `Package` type in `main.tsx` doesn't declare it — a one-line type addition unlocks the source column without any backend changes.
+
+---
+
+## 确定版：中文摘要生成规则 & category/source 兜底方案
+
+### 1. 静态标签映射表
+
+```typescript
+const TYPE_LABEL: Record<string, string> = {
+  "skill": "技能",
+  "mcp-server": "MCP服务",
+};
+
+const SCOPE_LABEL: Record<string, string> = {
+  "user": "个人",
+  "project": "项目",
+  "both": "通用",
+};
+
+const CATEGORY_LABEL: Record<string, string> = {
+  "coding": "编程",
+  "imported": "导入",
+  "adopted": "采纳",
+  "development": "开发",
+  "utility": "工具",
+  "testing": "测试",
+  "deployment": "部署",
+  "documentation": "文档",
+  "security": "安全",
+  "data": "数据",
+  // 未知值直接用原值兜底，不抛异常
+};
+
+const UPSTREAM_KIND_LABEL: Record<string, string> = {
+  "github": "GitHub",
+  "git": "Git",
+  "local": "本地",
+};
+
+const COMPAT_LABEL: Record<string, string> = {
+  "codex": "Codex",
+  "claude": "Claude",
+  "both": "Codex/Claude",
+};
+```
+
+### 2. 中文摘要生成函数（TypeScript 伪代码）
+
+```typescript
+function generateChineseSummary(pkg: Package): string {
+  const typeLabel = TYPE_LABEL[pkg.type] ?? pkg.type;
+  const scopeLabel = SCOPE_LABEL[pkg.scope] ?? pkg.scope;
+
+  // 取描述的第一句，截断到 80 字符
+  const rawDesc = pkg.description?.trim();
+  if (!rawDesc) {
+    return `${scopeLabel}${typeLabel}，暂无描述`;
+  }
+  const firstSentence = rawDesc.split(/[.。!！?？]/)[0].trim();
+  const shortDesc =
+    firstSentence.length > 80
+      ? firstSentence.slice(0, 77) + "..."
+      : firstSentence;
+
+  return `${scopeLabel}${typeLabel} — ${shortDesc}`;
+}
+```
+
+**设计原则**：
+- 中文标签在前（类型 + 范围），提供结构化信息，便于扫读
+- 英文描述在后，保留原始语义，不做有损机器翻译
+- 描述只取第一句 + 硬截断，确保单行不换行
+- 空描述用「暂无描述」兜底，不输出空白列
+
+### 3. category/source 列兜底函数
+
+```typescript
+// 前置条件：扩展 frontend Package 类型，加上 upstream 字段
+type Upstream = {
+  source: string;
+  kind: string;
+  commit?: string | null;
+  path?: string | null;
+  imported_at: string;
+};
+
+function getCategoryOrSource(pkg: Package & { upstream?: Upstream | null }): string {
+  // 优先级 1: upstream 存在 → 展示来源
+  if (pkg.upstream) {
+    const kindLabel = UPSTREAM_KIND_LABEL[pkg.upstream.kind] ?? pkg.upstream.kind;
+    const source = pkg.upstream.path ?? pkg.upstream.source;
+    // 对 GitHub URL 做友好截断: "https://github.com/user/repo" → "user/repo"
+    const shortSource = source.replace(/^https?:\/\/github\.com\//, "");
+    return `${kindLabel}: ${shortSource}`;
+  }
+
+  // 优先级 2: tags 中有 "imported" → 标注来源类型
+  if (pkg.tags.includes("imported")) {
+    return `导入 (${pkg.compatibility || "未知来源"})`;
+  }
+
+  // 优先级 3: category 兜底
+  return CATEGORY_LABEL[pkg.category] ?? pkg.category;
+}
+```
+
+**优先级链**：`upstream` > `tags` 推断 > `category`。当 upstream 为 null 时，通过 `tags` 中的 `"imported"` 和 `compatibility` 字段组合出有意义的信息，确保列不空白。
+
+### 4. 五个示例 Skill 的预期摘要
+
+| # | id | name | type | category | scope | description | upstream | 中文摘要 | category/source 列 |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | `code-reviewer` | Code Reviewer | skill | coding | user | `A code review helper that checks for common Rust patterns and suggests improvements. Supports async and sync modes.` | null | `个人技能 — A code review helper that checks for common Rust patterns and suggests improvements` | `编程` |
+| 2 | `file-server` | File Server | mcp-server | utility | both | `MCP server providing filesystem operations including read, write, and directory listing` | `{kind:"github", source:"user/mcp-files"}` | `通用MCP服务 — MCP server providing filesystem operations including read, write, and directory listing` | `GitHub: user/mcp-files` |
+| 3 | `superpowers-brain` | Brain | skill | imported | user | `Provides cognitive strategy generation for creative problem-solving` | `{kind:"github", source:"obra/superpowers", path:"skills/brain"}` | `个人技能 — Provides cognitive strategy generation for creative problem-solving` | `GitHub: obra/superpowers` |
+| 4 | `local-helper` | Local Helper | skill | adopted | user | `Adopted from claude` | null | `个人技能 — Adopted from claude` | `采纳` |
+| 5 | `deploy-tool` | Deploy Tool | skill | coding | project | `Automates deployment workflows: builds Docker images, pushes to registry, and updates k8s manifests in staging and production environments` | null | `项目技能 — Automates deployment workflows: builds Docker images, pushes to registry, ...` | `编程` |
+
+**示例 5 的截断验证**：原始描述第一句 129 字符 → 触发 `>80` 截断 → 输出 77 字符 + `"..."` = 80 字符。
+
+### 5. 前端改动清单（仅类型层面）
+
+需要改 `main.tsx` 第 20-33 行的 `Package` 类型，新增一行：
+
+```typescript
+upstream?: {
+  source: string;
+  kind: string;
+  commit?: string | null;
+  path?: string | null;
+  imported_at: string;
+} | null;
+```
+
+API 无需任何改动 — 数据已在响应体中，TypeScript 类型补齐即可消费。
+
+### 6. 边界情况处理
+
+| 场景 | 摘要输出 | category/source 输出 |
+|------|---------|---------------------|
+| description 为空 | `通用技能，暂无描述` | 按优先级链取值 |
+| category 不在映射表中 | 不影响摘要（摘要不用 category） | 直接展示原值，如 `"foo"` |
+| upstream.kind 不在映射表中 | 不影响摘要 | 展示原 kind + source，如 `"gitlab: gitlab.com/a/b"` |
+| compatibility 为空 + upstream 为空 + tags 无 imported | 不影响摘要 | 仅展示 category 标签 |
+| name 为空字符串 | 摘要正常生成（不依赖 name） | 正常 |
+
+### 7. 不推荐的方向
+
+- **浏览器翻译 API**：增加网络延迟，离线不可用，且翻译质量不可控
+- **wasm 翻译模型**：体积大（几十 MB），首次加载慢
+- **LLM API 调用**：增加成本、延迟和外部依赖，违背 local-first 原则
+- **前端持久化翻译缓存**：增加复杂度，应在后续 slice 中做服务端存储而非此阶段

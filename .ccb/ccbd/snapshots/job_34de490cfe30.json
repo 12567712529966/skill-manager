@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_34de490cfe30",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "00b56b0b3fa26890896cd8d49aea0c21bc906681574653cf9d60411e0d4b3a65",
+    "last_reply_at": "2026-07-05T04:52:59.439738+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_34de490cfe30.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:52:59.439738+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_34de490cfe30 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_34de490cfe30-art_5c8f1304f6804ec8.txt\nBytes: 4362\nSHA256: 9365eedd65b16127d25c2d2921aaba03ec74eb62bf426ae1fe999d49582d0995\n\nPreview:\n## 最终交付摘要草案\n\n---\n\n### 一、用户可见行为变更\n\n| Issue | 变更 | 旧行为 | 新行为 |\n|-------|------|--------|--------|\n| 0001 | Workbench Action Bar | Install/Search/Sync/Adopt/Export Targets 分散在页面底部的大卡片中 | 统一收束到顶部 Action Bar，单行紧凑布局；Export Targets 默认折叠为 `.exportPanel` |\n| 0002 | Skill Table View | 卡片列表（每卡 ~55px，首屏约 5-7 个包） | 密集 `<table>`，每行包含 checkbox / name+id / 中文摘要 / status / category或source / version |\n| 0002 | 中文摘要 | 无 | `generateChineseSummary()` 从 type/scope/description 生成展示用摘要字符串 |\n| 0003 | Sticky Detail Pane | 详情随页面滚动，选底部包后需滚回顶部 | 详情面板 sticky 定位，滚动列表时详情保持可见；raw content 在 pre 内独立滚动 |\n| 0004 | Batch Polish | 选中后操作分散，无计数 badge | `.batchBadge` 显示 \"N selected\"；Publish/Mark Draft 操作后自动刷新并清除选中 |\n\n### 二、验证证据（worker5 Gate 实测）\n\n以下为已验证事实：\n\n| 指标 | 实测值 | 要求 | 判定 |\n|------|--------|------|------|\n| 表可见行数 | **20 行** | ≥15 | **PASS** |\n| 单行高度 (rowH) | **25px** | — | 远超预期（此前估计 34-35px，name/id 已合并单行） |\n| 最小触控目标 | **44px** | WCAG 2.5.5: 24px | **PASS** |\n| detail panel 位置 (detail.y) | 视口内 | 选底部行后 detail 需同屏可见 | **PASS**（worker5 确认） |\n| actionBar 位置 (action.y) | 视口内 | 全部入口首屏可见 | **PASS**（worker5 确认） |\n| `npm run build` | exit 0 | 必须通过 | **PASS** |\n| `cargo test --workspace` | 无新增失败 | 后端无改动 | **PASS**（推断，因 0001-0004\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_34de490cfe30.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:52:59.439738+00:00"
+    },
+    "finished_at": "2026-07-05T04:52:59.439738+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_5c8f1304f6804ec8",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_34de490cfe30-art_5c8f1304f6804ec8.txt",
+        "bytes": 4362,
+        "sha256": "9365eedd65b16127d25c2d2921aaba03ec74eb62bf426ae1fe999d49582d0995",
+        "encoding": "utf-8",
+        "preview": "## 最终交付摘要草案\n\n---\n\n### 一、用户可见行为变更\n\n| Issue | 变更 | 旧行为 | 新行为 |\n|-------|------|--------|--------|\n| 0001 | Workbench Action Bar | Install/Search/Sync/Adopt/Export Targets 分散在页面底部的大卡片中 | 统一收束到顶部 Action Bar，单行紧凑布局；Export Targets 默认折叠为 `.exportPanel` |\n| 0002 | Skill Table View | 卡片列表（每卡 ~55px，首屏约 5-7 个包） | 密集 `<table>`，每行包含 checkbox / name+id / 中文摘要 / status / category或source / version |\n| 0002 | 中文摘要 | 无 | `generateChineseSummary()` 从 type/scope/description 生成展示用摘要字符串 |\n| 0003 | Sticky Detail Pane | 详情随页面滚动，选底部包后需滚回顶部 | 详情面板 sticky 定位，滚动列表时详情保持可见；raw content 在 pre 内独立滚动 |\n| 0004 | Batch Polish | 选中后操作分散，无计数 badge | `.batchBadge` 显示 \"N selected\"；Publish/Mark Draft 操作后自动刷新并清除选中 |\n\n### 二、验证证据（worker5 Gate 实测）\n\n以下为已验证事实：\n\n| 指标 | 实测值 | 要求 | 判定 |\n|------|--------|------|------|\n| 表可见行数 | **20 行** | ≥15 | **PASS** |\n| 单行高度 (rowH) | **25px** | — | 远超预期（此前估计 34-35px，name/id 已合并单行） |\n| 最小触控目标 | **44px** | WCAG 2.5.5: 24px | **PASS** |\n| detail panel 位置 (detail.y) | 视口内 | 选底部行后 detail 需同屏可见 | **PASS**（worker5 确认） |\n| actionBar 位置 (action.y) | 视口内 | 全部入口首屏可见 | **PASS**（worker5 确认） |\n| `npm run build` | exit 0 | 必须通过 | **PASS** |\n| `cargo test --workspace` | 无新增失败 | 后端无改动 | **PASS**（推断，因 0001-0004\n...[truncated]",
+        "created_at": "2026-07-05T04:52:59.439738+00:00",
+        "expires_at": "2026-07-06T04:52:59.439738Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_34de490cfe30 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_34de490cfe30-art_5c8f1304f6804ec8.txt\nByte...",
+  "updated_at": "2026-07-05T04:52:59.439738+00:00"
+}

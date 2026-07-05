@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "worker2-coder",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_8b19775b7f1a",
+  "status": "completed",
+  "reply": "56 passed, 0 failed. 返工完成，改动汇总：\n\n**1. Fail-closed** — 空 token 返回 401 + `WWW-Authenticate: Bearer`（第 180-186 行），`cloud_unauthorized_empty_token_401` ✅\n\n**2. `/api/mode` 不再公开** — 移除白名单豁免，所有 `/api/*` 统一要求 auth（第 189-193 行删除），`cloud_token_gates_all_api_endpoints` 不再区分 public/protected ✅\n\n**3. `project_handler` reject_in_cloud** — 第 557 行，`cloud_project_returns_403` ✅\n\n**4. `settings_discover_targets_handler` State + reject_in_cloud** — 第 606-608 行，`cloud_discover_targets_returns_403` ✅\n\n**5. 13 个 cloud tests 全部通过：**\n\n| 测试 | 验证点 |\n|---|---|\n| `cloud_unauthorized_empty_token_401` | 空 token fail-closed |\n| `cloud_unauthorized_no_token_401` | 无 token → 401 |\n| `cloud_unauthorized_wrong_token_401` | 错 token → 401 |\n| `cloud_unauthorized_includes_www_authenticate_header` | 401 带 `WWW-Authenticate: Bearer` |\n| `cloud_authorized_correct_token_200` | 正确 token → 200 |\n| `cloud_token_gates_all_api_endpoints` | 10 个 endpoint 全部 401 |\n| `cloud_project_returns_403` | project 403 |\n| `cloud_discover_targets_returns_403` | discover-targets 403 |\n| `cloud_sync/adopt/settings_put_returns_403` | 其他 machine-local 403 |\n| `published_endpoint_cloud_*` ×2 | published API auth |",
+  "session_id": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/57bd5f71-62b6-4d7c-a89d-7c70053fd213.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T11:01:26.964631+00:00"
+}

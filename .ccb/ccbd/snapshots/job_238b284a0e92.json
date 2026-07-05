@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_238b284a0e92",
+  "agent_name": "worker4-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "ccb8b17c46ffcd9f2f41df18a65326e60d47e500e230717296f8df7ef10fc971",
+    "last_reply_at": "2026-07-05T04:11:41.194241+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "72d59929-e619-4081-b43f-ea7ae96ed17f",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker4-coder/provider-runtime/claude/completion/events/job_238b284a0e92.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:11:41.194241+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_238b284a0e92 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_238b284a0e92-art_b4b8dbef435d4b4f.txt\nBytes: 6376\nSHA256: e6f8f646f849796d808fa7b80bd85d9c6488cc3bd6f1edaa060e062a7a17d82d\n\nPreview:\n## 重构防回归检查表: 0004 Batch Selection Polish\n\n### 涉及的状态和函数\n\n| 名称 | 类型 | 作用 |\n|------|------|------|\n| `selectedIds` | `Set<string>` | 当前选中的 package id 集合 |\n| `toggleSelect(id)` | function | 切换单个 id 的选中状态 |\n| `batchPublish()` | async | 逐个发布选中项，处理部分失败 |\n| `batchMarkDraft()` | async | 逐个标为草稿，处理部分失败 |\n| `busy` | `boolean` | 全局操作进行中标志 |\n| `notice` | `Notice \\| null` | 操作结果反馈 |\n| `refresh()` | async | 重新拉取 status/settings/packages |\n| `filteredPackages` | `Package[]` | 受过滤器影响的可见列表 |\n\n### 回归检查清单\n\n#### A. 选中状态完整性\n\n- [ ] **A1. 勾选框仍然渲染**: 0002 表格每行必须有 `<input type=\"checkbox\">`，`checked={selectedIds.has(pkg.id)}`，`onChange={() => toggleSelect(pkg.id)}`\n- [ ] **A2. `toggleSelect` 不可变更新**: 确认仍使用 `setSelectedIds(prev => new Set(prev)...)` 模式，不能直接 mutate `selectedIds`\n- [ ] **A3. 点击行 = 查看详情，点击勾选框 = 切换选中**: `onClick` 在 checkbox 上仍有 `e.stopPropagation()`，防止勾选时意外切换详情面板\n- [ ] **A4. `selectedIds` 不随过滤器变化**: 过滤 `filteredPackages` 时不能重置 `selectedIds`，也不能只渲染可见项的选中状态\n\n#### B. batchBar → Action Bar 迁移\n\n- [ ] **B1. 条件渲染不丢失**: `selectedIds.size > 0` 仍然是 Action Bar 中 batch 按钮组的显示条件\n- [ ] **B2. Publish Selected 按钮绑定**: `onClick={batchPublish}`，`disabled={busy || selectedIds.size === 0}`\n- [ ] **B3. Mark Draft Sele\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "72d59929-e619-4081-b43f-ea7ae96ed17f",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker4-coder/provider-runtime/claude/completion/events/job_238b284a0e92.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:11:41.194241+00:00"
+    },
+    "finished_at": "2026-07-05T04:11:41.194241+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_b4b8dbef435d4b4f",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_238b284a0e92-art_b4b8dbef435d4b4f.txt",
+        "bytes": 6376,
+        "sha256": "e6f8f646f849796d808fa7b80bd85d9c6488cc3bd6f1edaa060e062a7a17d82d",
+        "encoding": "utf-8",
+        "preview": "## 重构防回归检查表: 0004 Batch Selection Polish\n\n### 涉及的状态和函数\n\n| 名称 | 类型 | 作用 |\n|------|------|------|\n| `selectedIds` | `Set<string>` | 当前选中的 package id 集合 |\n| `toggleSelect(id)` | function | 切换单个 id 的选中状态 |\n| `batchPublish()` | async | 逐个发布选中项，处理部分失败 |\n| `batchMarkDraft()` | async | 逐个标为草稿，处理部分失败 |\n| `busy` | `boolean` | 全局操作进行中标志 |\n| `notice` | `Notice \\| null` | 操作结果反馈 |\n| `refresh()` | async | 重新拉取 status/settings/packages |\n| `filteredPackages` | `Package[]` | 受过滤器影响的可见列表 |\n\n### 回归检查清单\n\n#### A. 选中状态完整性\n\n- [ ] **A1. 勾选框仍然渲染**: 0002 表格每行必须有 `<input type=\"checkbox\">`，`checked={selectedIds.has(pkg.id)}`，`onChange={() => toggleSelect(pkg.id)}`\n- [ ] **A2. `toggleSelect` 不可变更新**: 确认仍使用 `setSelectedIds(prev => new Set(prev)...)` 模式，不能直接 mutate `selectedIds`\n- [ ] **A3. 点击行 = 查看详情，点击勾选框 = 切换选中**: `onClick` 在 checkbox 上仍有 `e.stopPropagation()`，防止勾选时意外切换详情面板\n- [ ] **A4. `selectedIds` 不随过滤器变化**: 过滤 `filteredPackages` 时不能重置 `selectedIds`，也不能只渲染可见项的选中状态\n\n#### B. batchBar → Action Bar 迁移\n\n- [ ] **B1. 条件渲染不丢失**: `selectedIds.size > 0` 仍然是 Action Bar 中 batch 按钮组的显示条件\n- [ ] **B2. Publish Selected 按钮绑定**: `onClick={batchPublish}`，`disabled={busy || selectedIds.size === 0}`\n- [ ] **B3. Mark Draft Sele\n...[truncated]",
+        "created_at": "2026-07-05T04:11:41.194241+00:00",
+        "expires_at": "2026-07-06T04:11:41.194241Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_238b284a0e92 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_238b284a0e92-art_b4b8dbef435d4b4f.txt\nByte...",
+  "updated_at": "2026-07-05T04:11:41.194241+00:00"
+}

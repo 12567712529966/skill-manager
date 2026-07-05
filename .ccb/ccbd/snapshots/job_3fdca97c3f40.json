@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_3fdca97c3f40",
+  "agent_name": "reviewer1-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "78f28483bc2c9923715e60dd962d3bfe8cc368fc2f36140888a17bc2739e51b4",
+    "last_reply_at": "2026-07-05T10:38:10.175521Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_3fdca97c3f40",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T10:38:10.175521Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "确认，三项均未修复。以下是针对 issue 验收标准的逐条判定：\n\n---\n\n## 最终判定\n\n### P0：Token fail-open（违反 issue L20）\n\n**代码** `lib.rs:180-184`：\n```rust\nlet Some(expected) = token.as_ref().filter(|t| !t.is_empty()) else {\n    return next.run(req).await;  // ← 空 token → 全部放行\n};\n```\n\n**Issue 要求**：「In cloud Registry Serving Mode, `/api/*` requires Cloud API Authentication.」\n\n**现实**：`--cloud-token \"\"` 或环境变量缺失 → 所有 `/api/*` 公开可访问，无任何告警。\n\n**判定：P0。** 必须改为 fail-closed：token 为空时拒绝所有 `/api/*` 请求（返回 401），仅保留 `/api/mode` 放行。删除「defend against misconfiguration」注释——这正是它未能防御的场景。\n\n---\n\n### P1：`/api/status` 免认证（部分违反 issue L20）\n\n**代码** `lib.rs:188-189`：\n```rust\nif req.uri().path() == \"/api/mode\" || req.uri().path() == \"/api/status\" {\n    return next.run(req).await;\n}\n```\n\n**分析**：\n\n| 端点 | 免认证是否必要 | 泄露内容 |\n|---|---|---|\n| `/api/mode` | **是**（Web UI 鸡和蛋问题） | `{\"mode\":\"cloud\"}` — 无害 |\n| `/api/status` | **否**（无必要性） | `data_dir` 路径、`package_count`、`managed_file_count` |\n\n**判定：P1。** `/api/mode` 保留免认证（作为已记录的例外），`/api/status` 移入 token gate。如 Web UI 在认证前需基本状态，由 `/api/mode` 扩展返回 `{mode, initialized}` 两个字段。\n\n---\n\n### P1：`/api/project` 和 `/api/settings/discover-targets` 未加 cloud guard（违反 issue L41）\n\n**现状**：\n\n| 端点 | `reject_in_cloud` | 在 cloud mode 下的行为 |\n|---|---|---|\n| `/api/sync` (L603) | ✓ | 403 |\n| `/api/adopt` (L623) | ✓ | 403 |\n| `/api/settings` PUT (L579) | ✓ | 403 |\n| `/api/project` (L549) | **✗** | 接受任意 `?root=` 参数读取服务器 `.skillmgr/config.toml` |\n| `/api/settings/discover-targets` (L599) | **✗** | 扫描服务器 `$HOME` 查找 Codex/Claude 目录 |\n\n**Issue 要求**：「No client upload, push, project-specific pull, or Web UI skill content editing is added in this slice.」且 PRD 明确「Cloud Web UI does not perform Machine-Local Export Operations.」\n\n`/api/project` 和 `/api/settings/discover-targets` 是**纯粹的 Machine-Local 操作**——它们读取服务器文件系统信息，在 cloud mode 下无业务意义且泄露路径。\n\n**判定：P1。** 两个 handler 开头各加一行 `if let Some(resp) = reject_in_cloud(&state) { return resp; }`。\n\n---\n\n### 汇总\n\n| # | 问题 | 状态 | 等级 | 修复行数 |\n|---|---|---|---|---|\n| 1 | 空 token → fail-open 放行全部 | **未修** | **P0** | 删除 L180-184 的 early return |\n| 2 | `/api/status` 免认证 | **未修** | P1 | 从 L188 的 bypass 列表中移除 |\n| 3 | `/api/project` 无 cloud guard | **未修** | P1 | 在 L549 handler 开头加 `reject_in_cloud` |\n| 4 | `/api/settings/discover-targets` 无 cloud guard | **未修** | P1 | 在 L599 handler 开头加 `reject_in_cloud` |\n\n**`/api/mode` 保留免认证** — 作为已记录的 PRD 例外，是 Web UI 启动的必要条件。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_3fdca97c3f40",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T10:38:10.175521Z"
+    },
+    "finished_at": "2026-07-05T10:38:10.175521Z",
+    "diagnostics": {}
+  },
+  "latest_reply_preview": "确认，三项均未修复。以下是针对 issue 验收标准的逐条判定：\n\n---\n\n## 最终判定\n\n### P0：Token fail-open（违反 issue L20）\n\n**代码** `lib.rs:180-184`：\n```rust\nlet Some(expected) = token.as_ref().filter(|t| !t.is_empty()) else {\n    return next.run(req).await;  // ← 空 token → 全部放行...",
+  "updated_at": "2026-07-05T10:38:10.175521Z"
+}

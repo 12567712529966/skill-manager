@@ -1,0 +1,148 @@
+关键计算：1366×768 比 1440×900 少了 132px 纵向空间（浏览器实际内容区约 680–700px）。需要在更紧的约束下验证首屏完整性。
+
+---
+
+## 更新：1366×768 视口专项检查
+
+### 纵向空间预算
+
+| 区域 | 预估高度 | 累计 |
+|------|---------|------|
+| Top bar (标题 + Refresh) | 56px | 56px |
+| Metrics 指标条 | 72px | 128px |
+| **Action Bar** (0001 新增) | 48–64px | 176–192px |
+| Filters (chips) | 40px | 216–232px |
+| Table header | 32px | 248–264px |
+| **15 行 × 28px** | 420px | 668–684px |
+| 浏览器 chrome | ~70px | — |
+| **可用内容高度** | **~700px** | — |
+
+15 行在 1366×768 下是可行的，但要求 Action Bar 紧凑（≤64px）且每行 ≤28px。
+
+### 选择器与断言
+
+```
+Viewport: 1366×768
+
+检查点 1 — Action Bar 入口全部可见:
+  选择器:
+    Install        → '[data-testid="action-install"] input, form:has(h2:has-text("Install")) input'
+    Search/Filter  → '[data-testid="action-search"] input, input[placeholder*="Find"], input[placeholder*="Filter by name"]'
+    Publish Sel    → 'button:has-text("Publish Selected")'
+    Sync           → 'button:has-text("Sync")'
+    Adopt          → 'button:has-text("Adopt")'
+    Export Targets → '[data-testid="action-export"], button:has-text("Export")'
+
+  断言 (每个元素):
+    const box = await el.boundingBox();
+    box !== null && box.y >= 0 && box.y + box.height <= 700
+    // 700 = 768 - 浏览器 chrome (~68px)
+
+检查点 2 — 表格 ≥15 行可见:
+  选择器:
+    'table tbody tr, [data-testid="skill-row"], .tableRow'
+    // 回退: '.packageRow'（旧设计预期 5-8 行，不可能 ≥15）
+
+  断言:
+    let visibleCount = 0;
+    for each row:
+      box = await row.boundingBox();
+      if (box && box.y + box.height <= 700) visibleCount++;
+    visibleCount >= 15
+
+检查点 3 — Action Bar 在表格上方:
+  选择器:
+    actionBar → '[data-testid="action-bar"], .actionBar, header + section:has(button:has-text("Install"))'
+    tableBody → 'table tbody, .tableBody, .packageList'
+
+  断言:
+    actionBarBox.y + actionBarBox.height <= tableBox.y
+```
+
+### 更新后的完整 viewport 矩阵
+
+| Viewport | 用途 | 关键断言 |
+|----------|------|---------|
+| **1366×768** | **笔记本首屏验收（新增）** | Action Bar 入口在 700px 内 + ≥15 行可见 |
+| 1440×900 | 桌面标准验证 | 全功能可视 + 底部选中详情 |
+| 420×800 | 手机窄屏 | 单列堆叠 + 按钮无溢出 |
+
+### 更新 Playwright 脚本段（新增 1366×768 部分）
+
+```javascript
+// === 1366x768 专项（插入到原脚本最前面）===
+{
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  const VP_BOTTOM = 700; // 768 - browser chrome
+
+  // -- 检查点 1: Action Bar 入口全部在首屏 --
+  const actionSels = [
+    ['Install',       'input[placeholder*="path"], [data-testid="action-install"] input, form:has(h2:has-text("Install")) input'],
+    ['Search/Filter', 'input[placeholder*="Find"], input[placeholder*="Filter by name"], [data-testid="action-search"] input'],
+    ['Publish Sel',   'button:has-text("Publish Selected")'],
+    ['Sync',          'button:has-text("Sync")'],
+    ['Adopt',         'button:has-text("Adopt")'],
+    ['Export',        'button:has-text("Export"), [data-testid="action-export"]'],
+  ];
+  for (const [name, sel] of actionSels) {
+    const el = page.locator(sel).first();
+    const box = await el.boundingBox().catch(() => null);
+    const inView = box !== null && box.y >= 0 && (box.y + box.height) <= VP_BOTTOM;
+    results.push({
+      issue: '0001',
+      check: `[1366x768] "${name}" in first viewport`,
+      pass: inView,
+      detail: box ? `y=${box.y}, bottom=${box.y + box.height}, limit=${VP_BOTTOM}` : 'not found',
+    });
+  }
+
+  // -- 检查点 2: 表格 ≥15 行 --
+  const rowSel = 'table tbody tr, [data-testid="skill-row"], .tableRow, .packageRow';
+  const rows = page.locator(rowSel);
+  let visibleRows = 0;
+  const totalRows = await rows.count();
+  for (let i = 0; i < totalRows; i++) {
+    const box = await rows.nth(i).boundingBox().catch(() => null);
+    if (box && (box.y + box.height) <= VP_BOTTOM) visibleRows++;
+    else break;
+  }
+  results.push({
+    issue: '0002',
+    check: `[1366x768] ≥15 rows visible (got ${visibleRows}/${totalRows})`,
+    pass: visibleRows >= 15,
+    detail: `visible=${visibleRows}, total=${totalRows}`,
+  });
+
+  // -- 检查点 3: Action Bar 在表格上方 --
+  const abSel = '[data-testid="action-bar"], .actionBar, header + section:has(button:has-text("Publish Selected"))';
+  const tableSel = 'table tbody, .tableBody, .packageList';
+  const abBox = await page.locator(abSel).first().boundingBox().catch(() => null);
+  const tbBox = await page.locator(tableSel).first().boundingBox().catch(() => null);
+  if (abBox && tbBox) {
+    results.push({
+      issue: '0001',
+      check: '[1366x768] Action Bar above table',
+      pass: (abBox.y + abBox.height) <= tbBox.y + 2,
+      detail: `actionBar bottom=${abBox.y + abBox.height}, table top=${tbBox.y}`,
+    });
+  }
+
+  await page.screenshot({ path: '/tmp/skillmgr_1366x768_firstscreen.png', fullPage: false });
+  await page.close();
+}
+```
+
+### 最终执行顺序（更新后）
+
+```
+1. npm install && npm run build
+2. cargo serve --addr 127.0.0.1:3000 &  → 记录 PID
+3. node /tmp/verify_ui.mjs
+   ├── 1366×768: Action Bar 入口 + ≥15 行            ← 新增
+   ├── 1440×900: 0001–0004 完整 16 检查点
+   └── 420×800:  窄屏单列 + 按钮无溢出
+4. kill $(cat /tmp/skillmgr_serve.pid)
+```
+
+方案已更新，等待实现完成后执行。

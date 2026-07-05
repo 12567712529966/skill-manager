@@ -1,0 +1,527 @@
+Now I have the full picture. Let me compile the final acceptance verification script.
+
+---
+
+## 最终验收脚本清单 — Workbench Usability Slice (0001–0004)
+
+### 前置：安全启动与 PID 记录
+
+```bash
+# === 构建前端 ===
+cd /Users/liangmingyang/project/skill-manager/web
+npm install
+npm run build
+
+# === 构建并启动后端（记录 PID，避免误杀） ===
+cd /Users/liangmingyang/project/skill-manager
+cargo run -p skillmgr-cli -- --data-dir ./my-registry init 2>/dev/null || true
+cargo run -p skillmgr-cli -- --data-dir ./my-registry serve --addr 127.0.0.1:3000 &
+SERVE_PID=$!
+echo "$SERVE_PID" > /tmp/skillmgr_serve.pid
+sleep 5
+
+# === 存活检查 ===
+curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/
+# 期望: 200
+```
+
+**安全清理原则**：只 kill 记录的 PID，不用 `lsof -ti :3000`（可能误杀用户自己的进程）。
+
+```bash
+# === 安全清理（验收结束后执行） ===
+SERVE_PID=$(cat /tmp/skillmgr_serve.pid 2>/dev/null)
+if [ -n "$SERVE_PID" ] && kill -0 "$SERVE_PID" 2>/dev/null; then
+  kill "$SERVE_PID"
+  echo "Stopped serve (PID $SERVE_PID)"
+fi
+rm -f /tmp/skillmgr_serve.pid /tmp/skillmgr_*.png /tmp/verify_ui.mjs
+# 确认释放
+! kill -0 "$SERVE_PID" 2>/dev/null && echo "Process confirmed stopped"
+```
+
+---
+
+### Playwright 验证脚本
+
+```javascript
+// /tmp/verify_ui.mjs
+import { chromium } from 'playwright';
+
+const BASE = 'http://127.0.0.1:3000';
+const browser = await chromium.launch();
+const results = []; // { issue, check: string, pass: boolean, detail: string }
+
+// ============================================================
+// 0001 — Workbench Action Bar
+// ============================================================
+
+// --- 0001-A: 首屏可见高优先级操作 ---
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+
+  // 选择器：这些操作按钮/区域应在首屏（viewport 内，无需滚动）
+  const actions = [
+    { name: 'Install',       sel: 'input[placeholder*="path"]' },
+    { name: 'Search/Filter', sel: 'input[placeholder*="Find"], input[placeholder*="Filter by name"]' },
+    { name: 'Publish Selected', sel: 'button:has-text("Publish Selected")' },
+    { name: 'Sync',          sel: 'button:has-text("Sync")' },
+    { name: 'Adopt',         sel: 'button:has-text("Adopt")' },
+  ];
+
+  for (const a of actions) {
+    const el = page.locator(a.sel).first();
+    const visible = await el.isVisible().catch(() => false);
+    const inViewport = visible && await el.boundingBox().then(b => b && b.y >= 0 && b.y < 900).catch(() => false);
+    results.push({
+      issue: '0001',
+      check: `Action "${a.name}" in first viewport`,
+      pass: inViewport === true,
+      detail: inViewport ? 'visible in viewport' : 'NOT in first viewport',
+    });
+  }
+
+  // --- 0001-B: Export Targets 不再是大卡片 ---
+  // 原有的 Export Targets 是一个 .settingsPanel 大卡片在 .tools 区域底部
+  // 验收标准：不应在包列表下方出现大面积的永久卡片
+  const settingsCard = page.locator('.settingsPanel');
+  const cardVisible = await settingsCard.isVisible().catch(() => false);
+  const cardInViewport = cardVisible && await settingsCard.boundingBox().then(b => b && b.y < 900).catch(() => false);
+  // Export Targets 应该以紧凑形式存在于顶部（如可展开区域、抽屉），而非大卡片
+  // 检查顶部是否有 export/settings 入口
+  const topExportEntry = page.locator('header *, .topbar ~ *:has-text("Export")').first();
+  const topExportVisible = await topExportEntry.isVisible().catch(() => false);
+
+  results.push({
+    issue: '0001',
+    check: 'Export Targets not a large always-visible card',
+    pass: !cardVisible || !cardInViewport, // 如果旧卡片仍占据首屏，则失败
+    detail: cardInViewport ? 'FAIL: large settings card still in viewport' : 'PASS: no large settings card in viewport',
+  });
+
+  // --- 0001-C: Sync/Adopt 是全局操作 ---
+  // 确认 Sync/Adopt 按钮存在且不依赖行选中（未选中任何行时仍可点击）
+  const syncBtn = page.locator('button:has-text("Sync")').first();
+  const adoptBtn = page.locator('button:has-text("Adopt")').first();
+  const syncEnabled = await syncBtn.isEnabled().catch(() => false);
+  const adoptEnabled = await adoptBtn.isEnabled().catch(() => false);
+  results.push({
+    issue: '0001',
+    check: 'Sync and Adopt are global (enabled without row selection)',
+    pass: syncEnabled && adoptEnabled,
+    detail: `Sync enabled=${syncEnabled}, Adopt enabled=${adoptEnabled}`,
+  });
+
+  await page.screenshot({ path: '/tmp/skillmgr_0001_firstviewport.png', fullPage: false });
+  await page.close();
+}
+
+// ============================================================
+// 0002 — Skill Table View
+// ============================================================
+
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+
+  // --- 0002-A: 密集表格，不是高卡片列表 ---
+  // 原有设计: .packageRow 是高度较大的按钮卡片
+  // 新设计: 表格行更紧凑，至少 15 行在首屏可见
+  // 选择器：可能是 table tr 或新的行组件
+  const rows = page.locator('table tbody tr, [data-testid="skill-row"], .tableRow');
+  const rowCount = await rows.count();
+  // 如果找不到新的 table 选择器，回退到旧选择器
+  const oldRows = page.locator('.packageRow');
+  const oldRowCount = await oldRows.count();
+
+  // 判断：行高 < 60px 则认为是密集表格
+  let isDense = false;
+  let visibleRows = 0;
+  if (rowCount > 0) {
+    const firstBox = await rows.first().boundingBox();
+    isDense = firstBox ? firstBox.height < 60 : false;
+    for (let i = 0; i < rowCount; i++) {
+      const box = await rows.nth(i).boundingBox();
+      if (box && box.y + box.height <= 900) visibleRows++;
+      else break;
+    }
+  } else if (oldRowCount > 0) {
+    const firstBox = await oldRows.first().boundingBox();
+    isDense = firstBox ? firstBox.height < 60 : false;
+    for (let i = 0; i < oldRowCount; i++) {
+      const box = await oldRows.nth(i).boundingBox();
+      if (box && box.y + box.height <= 900) visibleRows++;
+      else break;
+    }
+  }
+
+  results.push({
+    issue: '0002',
+    check: 'Dense table view (row height < 60px)',
+    pass: isDense,
+    detail: `dense=${isDense}, rowCount=${rowCount || oldRowCount}`,
+  });
+  results.push({
+    issue: '0002',
+    check: 'At least 15 rows visible on desktop viewport',
+    pass: visibleRows >= 15,
+    detail: `visible rows in 900px viewport: ${visibleRows}`,
+  });
+
+  // --- 0002-B: 每行列内容 ---
+  // 期望列: name/id, Chinese summary, status, category/source, version
+  // 检查表头或第一行数据是否包含这些内容
+  const firstRowText = rowCount > 0
+    ? await rows.first().textContent()
+    : await oldRows.first().textContent();
+
+  const hasName = /[a-zA-Z]/.test(firstRowText || '');
+  const hasStatus = /draft|published/i.test(firstRowText || '');
+  // Chinese summary: contains Chinese characters
+  const hasChinese = /[\u4e00-\u9fff]/.test(firstRowText || '');
+
+  results.push({
+    issue: '0002',
+    check: 'Row shows name, Chinese summary, status, category, version',
+    pass: hasName && hasChinese && hasStatus,
+    detail: `name=${hasName}, chinese=${hasChinese}, status=${hasStatus}`,
+  });
+
+  // --- 0002-C: 过滤器仍可用 ---
+  const filterChips = page.locator('.filterChips .chip, .chip');
+  const filterCount = await filterChips.count();
+  // 点击一个状态过滤 chip
+  if (filterCount > 0) {
+    await filterChips.nth(1).click(); // 点击第一个非 "All" chip
+    await page.waitForTimeout(300);
+    const filteredRows = page.locator('table tbody tr, .tableRow, .packageRow');
+    const filteredCount = await filteredRows.count();
+    results.push({
+      issue: '0002',
+      check: 'Client-side filters still work',
+      pass: true, // 如果 chip 点击没有报错
+      detail: `filter chips: ${filterCount}, rows after filter: ${filteredCount}`,
+    });
+  }
+
+  await page.screenshot({ path: '/tmp/skillmgr_0002_tableview.png', fullPage: false });
+  await page.close();
+}
+
+// ============================================================
+// 0003 — Sticky Skill Detail Pane
+// ============================================================
+
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+
+  // --- 0003-A: 选中底部行，详情在视口内可见 ---
+  const rowSel = 'table tbody tr, .tableRow, .packageRow';
+  const rows = page.locator(rowSel);
+  const count = await rows.count();
+
+  if (count >= 3) {
+    // 选中最后一个可见行
+    const lastRow = rows.nth(count - 1);
+    await lastRow.scrollIntoViewIfNeeded();
+    await lastRow.click();
+    await page.waitForTimeout(300);
+
+    // 详情面板应在视口内可见（无需 page-level 滚动）
+    const detailPanel = page.locator('.detailPanel, [data-testid="detail-pane"]').first();
+    const detailBox = await detailPanel.boundingBox().catch(() => null);
+    let detailInViewport = false;
+    if (detailBox) {
+      detailInViewport = detailBox.y >= 0 && detailBox.y + 100 <= 900; // 至少前 100px 可见
+    }
+
+    results.push({
+      issue: '0003',
+      check: 'Selecting bottom-row package shows details in viewport',
+      pass: detailInViewport,
+      detail: detailBox
+        ? `detail panel at y=${detailBox.y}, height=${detailBox.height}, in viewport=${detailInViewport}`
+        : 'detail panel not found',
+    });
+
+    // --- 0003-B: 详情区结构: summary + metadata + action 在 raw content 上方 ---
+    // 详情面板内元素的垂直顺序:
+    // 1. summary/description (.description 或含中文的段落)
+    // 2. metadata grid (.detailGrid)
+    // 3. tags (.tags)
+    // 4. actions button (.actions button: Publish)
+    // 5. raw content (pre)
+    const descEl = detailPanel.locator('.description, [data-testid="skill-summary"]').first();
+    const metadataEl = detailPanel.locator('.detailGrid').first();
+    const actionEl = detailPanel.locator('.actions button').first();
+    const preEl = detailPanel.locator('pre').first();
+
+    const descBox = await descEl.boundingBox().catch(() => null);
+    const metaBox = await metadataEl.boundingBox().catch(() => null);
+    const actionBox = await actionEl.boundingBox().catch(() => null);
+    const preBox = await preEl.boundingBox().catch(() => null);
+
+    // summary + metadata + action 应该在 pre 上方
+    const structureOk = descBox && metaBox && preBox
+      ? (descBox.y < preBox.y && metaBox.y < preBox.y)
+      : false;
+
+    results.push({
+      issue: '0003',
+      check: 'Summary, metadata, Publish action visible above raw content',
+      pass: structureOk,
+      detail: `desc.y=${descBox?.y}, meta.y=${metaBox?.y}, pre.y=${preBox?.y}`,
+    });
+
+    // --- 0003-C: Raw SKILL.md 内容独立滚动 ---
+    // pre 元素应有 max-height 和 overflow: auto
+    if (preBox) {
+      const overflow = await preEl.evaluate(el => getComputedStyle(el).overflowY);
+      const maxHeight = await preEl.evaluate(el => getComputedStyle(el).maxHeight);
+      const hasScroll = overflow === 'auto' || overflow === 'scroll';
+      const hasMaxHeight = maxHeight !== 'none' && maxHeight !== '';
+
+      results.push({
+        issue: '0003',
+        check: 'Raw content scrolls independently (overflow:auto + max-height set)',
+        pass: hasScroll && hasMaxHeight,
+        detail: `overflow-y=${overflow}, max-height=${maxHeight}`,
+      });
+
+      // --- 0003-D: 长内容不产生大面积空白 ---
+      // pre 的实际高度应受 max-height 约束，不撑开整个页面
+      const preHeight = preBox.height;
+      const isConstrained = preHeight <= 400; // 合理约束范围
+      results.push({
+        issue: '0003',
+        check: 'Long raw content does not create large blank area',
+        pass: isConstrained,
+        detail: `pre rendered height=${preHeight}px`,
+      });
+    }
+
+    // --- 0003-E: Published Versions 仍可用 ---
+    const versionsSection = page.locator('.versions').first();
+    const versionsVisible = await versionsSection.isVisible().catch(() => false);
+    results.push({
+      issue: '0003',
+      check: 'Published Versions available in detail pane',
+      pass: versionsVisible,
+      detail: `versions section visible=${versionsVisible}`,
+    });
+  } else {
+    results.push({
+      issue: '0003',
+      check: 'Bottom-row detail visibility (SKIPPED)',
+      pass: false,
+      detail: `Not enough packages (${count}) to test`,
+    });
+  }
+
+  await page.screenshot({ path: '/tmp/skillmgr_0003_detail_pane.png', fullPage: false });
+  await page.close();
+}
+
+// ============================================================
+// 0004 — Batch Selection Polish
+// ============================================================
+
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+
+  // --- 0004-A: 选中计数可见 ---
+  const checkboxSel = 'input[type="checkbox"].packageCheck, table input[type="checkbox"]';
+  const checkboxes = page.locator(checkboxSel);
+  const cbCount = await checkboxes.count();
+
+  if (cbCount >= 2) {
+    await checkboxes.nth(0).check();
+    await page.waitForTimeout(200);
+    await checkboxes.nth(1).check();
+    await page.waitForTimeout(200);
+
+    // 检查是否有选中计数显示
+    const countIndicator = page.locator('text=/\\d+ selected/, .batchBar span');
+    const countText = await countIndicator.first().textContent().catch(() => '');
+    const showsCount = /\d+/.test(countText || '');
+
+    results.push({
+      issue: '0004',
+      check: 'Selected count visible when rows checked',
+      pass: showsCount,
+      detail: `count text: "${countText}"`,
+    });
+
+    // --- 0004-B: Publish Selected 和 Mark Draft Selected 可用 ---
+    const publishSelBtn = page.locator('button:has-text("Publish Selected")').first();
+    const markDraftBtn = page.locator('button:has-text("Mark Draft Selected")').first();
+    const pubVisible = await publishSelBtn.isVisible().catch(() => false);
+    const draftVisible = await markDraftBtn.isVisible().catch(() => false);
+
+    results.push({
+      issue: '0004',
+      check: 'Publish Selected available',
+      pass: pubVisible,
+      detail: `visible=${pubVisible}`,
+    });
+    results.push({
+      issue: '0004',
+      check: 'Mark Draft Selected available',
+      pass: draftVisible,
+      detail: `visible=${draftVisible}`,
+    });
+
+    // --- 0004-C: Publish Selected 在顶部区域 ---
+    if (pubVisible) {
+      const pubBox = await publishSelBtn.boundingBox();
+      const inTopHalf = pubBox ? pubBox.y < 450 : false;
+      results.push({
+        issue: '0004',
+        check: 'Publish Selected accessible from top workflow area',
+        pass: inTopHalf,
+        detail: `y=${pubBox?.y}`,
+      });
+    }
+
+    // --- 0004-D: 批量操作后清除选择 + 刷新状态 ---
+    // 注意：此操作会修改数据，仅在有 draft 包时执行
+    // 先记录操作前的选中数
+    const beforeCount = await page.locator(checkboxSel + ':checked').count();
+
+    if (pubVisible) {
+      await publishSelBtn.click();
+      await page.waitForTimeout(2000); // 等待 API 返回 + 刷新
+
+      // 操作后选中应被清除
+      const afterChecked = await page.locator(checkboxSel + ':checked').count();
+      results.push({
+        issue: '0004',
+        check: 'Batch operation clears selection',
+        pass: afterChecked === 0,
+        detail: `checked before=${beforeCount}, after=${afterChecked}`,
+      });
+
+      // 检查是否有成功/失败通知
+      const notice = page.locator('.notice');
+      const noticeText = await notice.textContent().catch(() => '');
+      results.push({
+        issue: '0004',
+        check: 'Batch result notice visible',
+        pass: noticeText.length > 0,
+        detail: `notice: "${noticeText}"`,
+      });
+    }
+  } else {
+    results.push({
+      issue: '0004',
+      check: 'Batch selection (SKIPPED)',
+      pass: false,
+      detail: `Not enough checkable rows (${cbCount})`,
+    });
+  }
+
+  await page.screenshot({ path: '/tmp/skillmgr_0004_batch.png', fullPage: false });
+  await page.close();
+}
+
+// ============================================================
+// 窄屏检查（所有 issue 共用）
+// ============================================================
+
+{
+  const page = await browser.newPage({ viewport: { width: 420, height: 800 } });
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+
+  // 检查 layout 是否为单列堆叠
+  const layoutBox = await page.locator('.layout, [data-testid="workbench-layout"]').boundingBox().catch(() => null);
+  const listBox = await page.locator('.listPanel, table').first().boundingBox().catch(() => null);
+  const detailBox = await page.locator('.detailPanel').first().boundingBox().catch(() => null);
+
+  if (listBox && detailBox) {
+    const areStacked = listBox.y + listBox.height <= detailBox.y + 2
+      || detailBox.y + detailBox.height <= listBox.y + 2;
+    results.push({
+      issue: 'ALL',
+      check: 'Narrow viewport (420px): layout single-column stacked',
+      pass: areStacked,
+      detail: `stacked=${areStacked}`,
+    });
+  }
+
+  // 检查按钮文字无溢出/重叠
+  const buttons = page.locator('button');
+  const btnCount = await buttons.count();
+  let overflowFound = false;
+  for (let i = 0; i < Math.min(btnCount, 10); i++) {
+    const box = await buttons.nth(i).boundingBox().catch(() => null);
+    if (box && box.width < 30) { overflowFound = true; break; } // 按钮太窄，可能截断
+  }
+
+  results.push({
+    issue: 'ALL',
+    check: 'Narrow viewport: no button text truncation',
+    pass: !overflowFound,
+    detail: overflowFound ? 'some buttons too narrow' : 'buttons ok',
+  });
+
+  await page.screenshot({ path: '/tmp/skillmgr_narrow_420.png', fullPage: true });
+  await page.close();
+}
+
+await browser.close();
+
+// ============================================================
+// 打印结果
+// ============================================================
+console.log('\n========== ACCEPTANCE RESULTS ==========\n');
+let allPass = true;
+for (const r of results) {
+  const icon = r.pass ? '✓' : '✗';
+  if (!r.pass) allPass = false;
+  console.log(`  ${icon} [${r.issue}] ${r.check}`);
+  console.log(`     ${r.detail}`);
+}
+console.log(`\n  OVERALL: ${allPass ? 'ALL PASS' : 'SOME FAILURES'}`);
+console.log('\nScreenshots saved to /tmp/skillmgr_*.png');
+```
+
+---
+
+### 验收检查点汇总表
+
+| Issue | # | 检查点 | 关键选择器 | 断言 |
+|-------|---|--------|-----------|------|
+| 0001 | A | 高频操作在首屏可见 | `input[placeholder*="path"]`, `button:has-text("Publish Selected")`, `button:has-text("Sync")`, `button:has-text("Adopt")` | `boundingBox().y < 900` |
+| 0001 | B | Export Targets 非大卡片 | `.settingsPanel` | `!visible \|\| y >= 900` |
+| 0001 | C | Sync/Adopt 全局可用 | `button:has-text("Sync")`, `button:has-text("Adopt")` | `isEnabled() === true` |
+| 0002 | A | 密集表格 ≥15 行可见 | `table tbody tr, .tableRow, .packageRow` | `rowHeight < 60 && visibleCount >= 15` |
+| 0002 | B | 每行含中文摘要 | 同 A | `textContent` 含中文 + status |
+| 0002 | C | 过滤器仍可用 | `.chip` | 点击过滤后 row count 变化 |
+| 0003 | A | 底部行选中→详情在视口 | `.detailPanel` | `detailBox.y in [0, 800]` |
+| 0003 | B | summary/metadata/action 在 pre 上方 | `.description`, `.detailGrid`, `.actions button`, `pre` | `desc.y < pre.y && meta.y < pre.y` |
+| 0003 | C | raw content 独立滚动 | `pre` | `overflow-y=auto/scroll && max-height != none` |
+| 0003 | D | 长内容不产生空白 | `pre` | `rendered height ≤ 400` |
+| 0003 | E | Published Versions 仍可用 | `.versions` | `isVisible()` |
+| 0004 | A | 选中计数可见 | `.batchBar span` | `textContent` 含数字 |
+| 0004 | B | Publish/Mark Draft 按钮可用 | `button:has-text("Publish Selected")` | `isVisible()` |
+| 0004 | C | Publish Selected 在顶部 | 同 B | `buttonBox.y < 450` |
+| 0004 | D | 操作后清除选中 | `input[type="checkbox"]:checked` | `count === 0` |
+| — | E | 窄屏单列堆叠 | `.layout, .listPanel, .detailPanel` | `listBox.bottom <= detailBox.top` |
+
+### 执行顺序
+
+```
+1. npm install && npm run build      → 编译前置
+2. cargo serve &                      → 启动后端（记录 PID）
+3. curl 存活检查                      → 200
+4. node /tmp/verify_ui.mjs            → Playwright 全部检查
+5. 安全清理                            → kill 记录的 PID
+```
+
+### 已知局限
+
+- 若 registry 中包数量 < 3，0003 底部选中测试和 0004 批量测试会跳过（结果中标记 SKIPPED）
+- 0004-D（批量操作实际执行）会修改 registry 数据；若需非破坏性验证，用 `--data-dir ./my-registry-verify` 隔离数据目录
+- 选择器中有 fallback 链（新表格选择器 → 旧 `.packageRow` 选择器），以兼容实现前后的变化

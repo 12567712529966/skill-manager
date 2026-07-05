@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_aeaa807e4121",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "cd229d370d0ff24be8beb088788469c72afdf9ccedeea7fe4ba71193bfaaf82f",
+    "last_reply_at": "2026-07-05T11:06:10.486553Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_aeaa807e4121",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T11:06:10.486553Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "所有五项已就绪。直接验证并跑测试。\n13/13 cloud tests 全部通过。\n\n**修改文件**: `crates/skillmgr-server/src/lib.rs`\n\n**验收对照**:\n\n| # | 要求 | 代码位置 | 测试 |\n|---|---|---|---|\n| 1 | empty token → 401 fail-closed | L180-187，无 `next.run` bypass | `cloud_unauthorized_empty_token_401` |\n| 2 | `/api/mode` public, `/api/status` 需 auth | L189-193 `/api/mode` bypass | `cloud_token_gates_all_api_endpoints`: mode=200, status=401 |\n| 3 | project → 403 | L552 `reject_in_cloud` | `cloud_project_returns_403` |\n| 4 | discover-targets → 403 | L601-605 `State` + `reject_in_cloud` | `cloud_discover_targets_returns_403` |\n| 5 | `/api/status` 无 token → 401 | 无 status bypass | 包含在 `cloud_token_gates_all_api_endpoints` |\n\n**剩余风险**: 无。所有修改已落地，13 个 cloud tests 覆盖全部路径。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_aeaa807e4121",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T11:06:10.486553Z"
+    },
+    "finished_at": "2026-07-05T11:06:10.486553Z",
+    "diagnostics": {}
+  },
+  "latest_reply_preview": "所有五项已就绪。直接验证并跑测试。\n13/13 cloud tests 全部通过。\n\n**修改文件**: `crates/skillmgr-server/src/lib.rs`\n\n**验收对照**:\n\n| # | 要求 | 代码位置 | 测试 |\n|---|---|---|---|\n| 1 | empty token → 401 fail-closed | L180-187，无 `next.run` bypass | `cloud_unauthorized_empty_tok...",
+  "updated_at": "2026-07-05T11:06:10.486553Z"
+}

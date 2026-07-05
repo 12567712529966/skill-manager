@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_00622176cfb2",
+  "agent_name": "worker3-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "a2744617f5c122e5ffda2157d3794b1ad2f79392a7bc726780c44a7f719c9150",
+    "last_reply_at": "2026-07-05T02:43:07.638737+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_00622176cfb2.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 6,
+      "updated_at": "2026-07-05T02:43:07.638737+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_00622176cfb2 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_00622176cfb2-art_5331dc9f39814902.txt\nBytes: 5477\nSHA256: 102c123ac9ee5ac54ce1ed8ca80bbbd3266046af2f49820c474cb1920a4ccdbd\n\nPreview:\nAudit complete. Here is the full report.\n\n---\n\n## Audit Report: Local Codex/Claude Skill Source Directories\n\n### Scope\n\n| Directory | Exists | SKILL.md Count |\n|---|---|---|\n| `~/.codex/skills/` | Yes | **6** |\n| `~/.claude/skills/` | Yes (empty) | **0** |\n| `~/.codex/vendor_imports/skills/skills/.curated/` | Yes | **39** (vendor cache) |\n\nNo Java processes running.\n\n---\n\n### Category A: `~/.codex/skills/` — User & System Skills\n\n#### A1. `video-insight` (User skill)\n\n- **Path:** `~/.codex/skills/video-insight/SKILL.md`\n- **Structure:** SKILL.md + `agents/` + `references/` + `scripts/`\n- **Frontmatter:** `name: video-insight`, Chinese video analysis skill\n- **Recommendation:** `adopt`\n- **Reason:** No `skill.toml`/`content.md` — `install` and `add` both require those. `adopt` is purpose-built for importing `SKILL.md` files from Codex/Claude export targets. It creates a draft package, records the skill in the sync manifest, and avoids future conflicts.\n- **Evidence command (requires prior config):**\n  ```bash\n  # 1. Set export target in registry config (one-time setup)\n  cargo run -p skillmgr-cli -- --data-dir ./my-registry settings set export_targets.codex ~/.codex/skills\n\n  # 2. A\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_00622176cfb2.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 6,
+      "updated_at": "2026-07-05T02:43:07.638737+00:00"
+    },
+    "finished_at": "2026-07-05T02:43:07.638737+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_5331dc9f39814902",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_00622176cfb2-art_5331dc9f39814902.txt",
+        "bytes": 5477,
+        "sha256": "102c123ac9ee5ac54ce1ed8ca80bbbd3266046af2f49820c474cb1920a4ccdbd",
+        "encoding": "utf-8",
+        "preview": "Audit complete. Here is the full report.\n\n---\n\n## Audit Report: Local Codex/Claude Skill Source Directories\n\n### Scope\n\n| Directory | Exists | SKILL.md Count |\n|---|---|---|\n| `~/.codex/skills/` | Yes | **6** |\n| `~/.claude/skills/` | Yes (empty) | **0** |\n| `~/.codex/vendor_imports/skills/skills/.curated/` | Yes | **39** (vendor cache) |\n\nNo Java processes running.\n\n---\n\n### Category A: `~/.codex/skills/` — User & System Skills\n\n#### A1. `video-insight` (User skill)\n\n- **Path:** `~/.codex/skills/video-insight/SKILL.md`\n- **Structure:** SKILL.md + `agents/` + `references/` + `scripts/`\n- **Frontmatter:** `name: video-insight`, Chinese video analysis skill\n- **Recommendation:** `adopt`\n- **Reason:** No `skill.toml`/`content.md` — `install` and `add` both require those. `adopt` is purpose-built for importing `SKILL.md` files from Codex/Claude export targets. It creates a draft package, records the skill in the sync manifest, and avoids future conflicts.\n- **Evidence command (requires prior config):**\n  ```bash\n  # 1. Set export target in registry config (one-time setup)\n  cargo run -p skillmgr-cli -- --data-dir ./my-registry settings set export_targets.codex ~/.codex/skills\n\n  # 2. A\n...[truncated]",
+        "created_at": "2026-07-05T02:43:07.638737+00:00",
+        "expires_at": "2026-07-06T02:43:07.638737Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_00622176cfb2 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_00622176cfb2-art_5331dc9f39814902.txt\nByte...",
+  "updated_at": "2026-07-05T02:43:07.638737+00:00"
+}

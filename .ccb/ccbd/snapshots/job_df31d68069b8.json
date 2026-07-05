@@ -1,0 +1,73 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_df31d68069b8",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "a19ab9e1424b72e95254d0a2ea30981b2a9b27dc0ecbecde8d4021b7ac5c6ad3",
+    "last_reply_at": "2026-07-05T10:31:57.657657Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_df31d68069b8",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 11,
+      "updated_at": "2026-07-05T10:31:57.657657Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "CCB completion reply for job job_df31d68069b8 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_df31d68069b8-art_55300c2701a9421b.txt\nBytes: 4470\nSHA256: 44df90cb8b56a4f543ce5e886c6c4a57cf129e4e93fbff70630d131779080a52\n\nPreview:\nNow I have the full architecture. Let me implement.\nNow I need to update all handlers to use `state.config.data_dir` and add the cloud guards. Let me update them in bulk.\nNow add the cloud-mode rejection guards to the three machine-local handlers.\nNow add the published-only handler. Let me find the right insertion point.\nLet me check if the code compiles and existing tests pass.\nAll 40 existing tests pass. Now I'll add the cloud mode tests.\nAll 52 tests pass. Let me clean up the two warnings.\nAll server tests pass. Let me also verify the full workspace is clean.\n完成。以下是交付摘要：\n\n---\n\n## 变更文件\n\n**`crates/skillmgr-server/src/lib.rs`**（单一文件，约 +200/-30 行）\n\n## 架构变更\n\n### 1. Registry Serving Mode\n\n新增 `ServerMode` 枚举（`Local` / `Cloud`）和 `ServerConfig` 结构体：\n\n```rust\npub struct ServerConfig {\n    pub data_dir: PathBuf,\n    pub mode: ServerMode,\n    pub token: Option<String>,   // cloud mode 时必须提供\n}\n```\n\n公网 API：\n\n| 函数 | 用途 |\n|------|------|\n| `app(data_dir)` | **保持不变** — local mode，向后兼容所有现有测试 |\n| `app_with_config(config)` | 新增 — 支持 local/cloud 双模式 |\n| `serve(data_dir, addr)` | **保持不变** — local mode |\n| `serve_with_config(config, addr)` | 新增 — 云部署入口 |\n\n### 2. Token Authentication（Cloud Mode）\n\n- 认证格\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_df31d68069b8",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 11,
+      "updated_at": "2026-07-05T10:31:57.657657Z"
+    },
+    "finished_at": "2026-07-05T10:31:57.657657Z",
+    "diagnostics": {
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_55300c2701a9421b",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_df31d68069b8-art_55300c2701a9421b.txt",
+        "bytes": 4470,
+        "sha256": "44df90cb8b56a4f543ce5e886c6c4a57cf129e4e93fbff70630d131779080a52",
+        "encoding": "utf-8",
+        "preview": "Now I have the full architecture. Let me implement.\nNow I need to update all handlers to use `state.config.data_dir` and add the cloud guards. Let me update them in bulk.\nNow add the cloud-mode rejection guards to the three machine-local handlers.\nNow add the published-only handler. Let me find the right insertion point.\nLet me check if the code compiles and existing tests pass.\nAll 40 existing tests pass. Now I'll add the cloud mode tests.\nAll 52 tests pass. Let me clean up the two warnings.\nAll server tests pass. Let me also verify the full workspace is clean.\n完成。以下是交付摘要：\n\n---\n\n## 变更文件\n\n**`crates/skillmgr-server/src/lib.rs`**（单一文件，约 +200/-30 行）\n\n## 架构变更\n\n### 1. Registry Serving Mode\n\n新增 `ServerMode` 枚举（`Local` / `Cloud`）和 `ServerConfig` 结构体：\n\n```rust\npub struct ServerConfig {\n    pub data_dir: PathBuf,\n    pub mode: ServerMode,\n    pub token: Option<String>,   // cloud mode 时必须提供\n}\n```\n\n公网 API：\n\n| 函数 | 用途 |\n|------|------|\n| `app(data_dir)` | **保持不变** — local mode，向后兼容所有现有测试 |\n| `app_with_config(config)` | 新增 — 支持 local/cloud 双模式 |\n| `serve(data_dir, addr)` | **保持不变** — local mode |\n| `serve_with_config(config, addr)` | 新增 — 云部署入口 |\n\n### 2. Token Authentication（Cloud Mode）\n\n- 认证格\n...[truncated]",
+        "created_at": "2026-07-05T10:31:57.657657Z",
+        "expires_at": "2026-07-06T10:31:57.657657Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_df31d68069b8 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_df31d68069b8-art_55300c2701a9421b.txt\nByte...",
+  "updated_at": "2026-07-05T10:31:57.657657Z"
+}

@@ -1,0 +1,73 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_1635942d5709",
+  "agent_name": "reviewer2-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "a9257e6937b929bb1f524dc21ae65268ef88d7d8f687c1f19fc2bafa5b8e7c5e",
+    "last_reply_at": "2026-07-05T10:41:23.287704Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_1635942d5709",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T10:41:23.287704Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "CCB completion reply for job job_1635942d5709 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_1635942d5709-art_0c50bf4d77ae4d32.txt\nBytes: 4184\nSHA256: 534f8164c3e42999b9a84ade9850c9909739c99e3eed42e1fc4783d66418a9c4\n\nPreview:\nBuild is running. Let me verify the server's `/api/mode` and `/api/status` handlers to complete the information leak assessment.\nNow I have the complete picture. Here is the final security review.\n\n---\n\n## Final Security Review: Cloud Authoritative Registry Pull (Issue 0006)\n\n### Previously Reported P0 — All Resolved\n\n| # | Risk | Status |\n|---|------|--------|\n| 1 | `pull.rs` dead code alongside `cloud_pull.rs` | **Fixed** — `pull.rs` deleted |\n| 2 | `skipped_conflict` (singular) vs `skipped_conflicts` (plural) field mismatch | **Fixed** — now `skipped_conflicts` everywhere |\n| 3 | `PullReport` missing `dry_run: bool` field | **Fixed** — added at `cloud_pull.rs:128-129` |\n| 4 | CLI `serve` unreachable in cloud mode | **Fixed** — `--cloud_token` flag wired at `main.rs:30-31` |\n| 5 | `/api/*` token gate coverage | **Fixed** — entire `api` Router gets `.layer(require_token)` at `server/lib.rs:114-117` |\n\n### New Finding: `/api/mode` and `/api/status` Auth Bypass\n\nThe middleware at `server/lib.rs:188-190` now includes an explicit carve-out:\n\n```rust\nif req.uri().path() == \"/api/mode\" || req.uri().path() == \"/api/status\" {\n    return next.run(req).await;\n}\n```\n\n**`/api/mode`** — return\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_1635942d5709",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T10:41:23.287704Z"
+    },
+    "finished_at": "2026-07-05T10:41:23.287704Z",
+    "diagnostics": {
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_0c50bf4d77ae4d32",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_1635942d5709-art_0c50bf4d77ae4d32.txt",
+        "bytes": 4184,
+        "sha256": "534f8164c3e42999b9a84ade9850c9909739c99e3eed42e1fc4783d66418a9c4",
+        "encoding": "utf-8",
+        "preview": "Build is running. Let me verify the server's `/api/mode` and `/api/status` handlers to complete the information leak assessment.\nNow I have the complete picture. Here is the final security review.\n\n---\n\n## Final Security Review: Cloud Authoritative Registry Pull (Issue 0006)\n\n### Previously Reported P0 — All Resolved\n\n| # | Risk | Status |\n|---|------|--------|\n| 1 | `pull.rs` dead code alongside `cloud_pull.rs` | **Fixed** — `pull.rs` deleted |\n| 2 | `skipped_conflict` (singular) vs `skipped_conflicts` (plural) field mismatch | **Fixed** — now `skipped_conflicts` everywhere |\n| 3 | `PullReport` missing `dry_run: bool` field | **Fixed** — added at `cloud_pull.rs:128-129` |\n| 4 | CLI `serve` unreachable in cloud mode | **Fixed** — `--cloud_token` flag wired at `main.rs:30-31` |\n| 5 | `/api/*` token gate coverage | **Fixed** — entire `api` Router gets `.layer(require_token)` at `server/lib.rs:114-117` |\n\n### New Finding: `/api/mode` and `/api/status` Auth Bypass\n\nThe middleware at `server/lib.rs:188-190` now includes an explicit carve-out:\n\n```rust\nif req.uri().path() == \"/api/mode\" || req.uri().path() == \"/api/status\" {\n    return next.run(req).await;\n}\n```\n\n**`/api/mode`** — return\n...[truncated]",
+        "created_at": "2026-07-05T10:41:23.287704Z",
+        "expires_at": "2026-07-06T10:41:23.287704Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_1635942d5709 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_1635942d5709-art_0c50bf4d77ae4d32.txt\nByte...",
+  "updated_at": "2026-07-05T10:41:23.287704Z"
+}

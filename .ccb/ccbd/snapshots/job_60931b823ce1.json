@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_60931b823ce1",
+  "agent_name": "worker4-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": false,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "9ba38aa705da30696517e1f3b4c960ff1361d776c2db64594d80592c6a3323c6",
+    "last_reply_at": "2026-07-05T09:52:29.757263Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_60931b823ce1",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:24:07.561385Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "incomplete",
+    "reason": "project_shutdown",
+    "confidence": "degraded",
+    "reply": "Project stopped before this request completed.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": false,
+    "provider_turn_ref": "job_60931b823ce1",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:24:07.561385Z"
+    },
+    "finished_at": "2026-07-05T09:52:29.757263Z",
+    "diagnostics": {
+      "shutdown": true,
+      "shutdown_reason": "stop_all",
+      "forced": false
+    }
+  },
+  "latest_reply_preview": "Project stopped before this request completed.",
+  "updated_at": "2026-07-05T09:52:29.757263Z"
+}

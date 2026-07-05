@@ -1,0 +1,116 @@
+# 大屏自适应改造 — 风险清单与验收计划
+
+---
+
+## P0 — 必须修复，否则功能回退
+
+### P0-1: body `overflow:hidden` 阻断键盘 PageDown/PageUp 滚动
+
+**现状**: `html, body { height: 100%; overflow: hidden; }` 使得 `document.scrollingElement` 为空，浏览器默认的 PageDown/PageUp、Space、Arrow 键滚动全部失效。`main` 元素是实际滚动容器但无 `tabIndex`，无法接收键盘事件。
+
+**触发条件**: 用户点击页面空白区域后按 PageDown。
+
+**验证方法**: KeyboardEvent 只分派给 focused 元素或其祖先。打开 Web UI，点击表格空白区（不点击任何可聚焦元素），按 PageDown → 页面不动。再点击一个按钮后按 PageDown → 仍然不动（按钮不是滚动容器）。
+
+**最小修复** (两处改动):
+
+JSX — 给 `<main>` 加 `tabIndex={-1}`:
+```
+<main tabIndex={-1}>
+```
+`-1` 表示可编程聚焦但不在 Tab 序中，避免干扰正常 Tab 导航。
+
+CSS — 保留 focus 环给键盘用户，但去掉默认点击时的 outline:
+```css
+main { outline: none; }
+main:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+```
+
+**为什么够用**: `main` 聚焦后，浏览器自动将 PageDown/Arrow/Space 分派到该元素的 overflow 容器，无需 JS 键盘监听。
+
+---
+
+## P1 — 高概率出现，需在改造中验证
+
+### P1-1: 宽屏下表列宽与详情 pre 比例失衡
+
+**现状**: `.layout` 使用 `minmax(620px, 1.4fr) minmax(360px, 0.8fr)`，比例固定 1.4:0.8 (≈1.75:1)。`main` 有 `max-width: 1320px`。
+
+**风险**: 若改造将 `max-width` 提升至 1800px+，左列可达 1145px，右列 655px。表格 6 列中 `colSummary` 为 `width: auto` 会撑满剩余空间，导致 Summary 列过宽，name/id 和 source 列看起来被"挤压"到左侧。用户视觉上感觉"失衡"。
+
+`detailGrid` 3 列在 655px 下每列 ≈200px，尚可。`<pre>` 有 `white-space: pre-wrap` 所以不会溢出，但 655px 宽的 `<pre>` 可读性下降。
+
+**验证方法**: Chrome DevTools → 设置 viewport 1920×1080 → 检查 `.layout` computed width → 确认左/右列实际宽度 → 目测表格列宽分布是否自然。
+
+**最小修复**: 若确实失衡，将 `colSummary` 改为 `width: 35%` 或给 grid 加第三列 `minmax(0, 0.6fr)` 作为视觉缓冲。**不建议**首次改造就加，先验证再决定。
+
+### P1-2: 1366×768 下可见行数下降
+
+**现状**: 行高 ≈19.4px（12px font + 1.2 line-height + 2×2px padding + 1px border）。`main` 减去 topbar(≈42px) + metrics(≈22px) + filters(≈30px) + actionBar(≈38px) + panelHeader(≈34px) + layout gap(16px) + padding(24px) ≈ 206px 固定高度。剩余 768-206=562px 给 layout。Grid 等高，tableWrap 约 562-10px panel padding-34px header = 518px。518/19.4 ≈ 26.7 行。
+
+**风险**: 若改造在表格上方增加任何新 UI 元素（面包屑、tabs、公告栏），每增加 20px 高度约吃掉 1 行。降到 15 行需吃掉 (26-15)×19.4 ≈ 213px。不太可能一次吃掉这么多，但累计多个小改动有风险。
+
+**验证方法**: 设置 viewport 1366×768 → `document.querySelector('.skillTable tbody').children.length` 确认 ≥15 → 截图存档作为基线。
+
+**最小修复**: 将 `.metrics` 和 `.filters` 的 margin 从 `6px 0` / `margin-bottom: 6px` 收紧到 4px 可回收 6-8px。合并 topbar 和 actionBar 可回收 42px+。**建议先设基线行数，改造后对比。**
+
+### P1-3: 420×800 触摸目标/横向滚动回退
+
+**现状**: 620px 断点块在文件末尾（line 693-724），通过 cascade 优先级覆盖所有同特异性规则。所有可交互元素 `min-width/min-height: 44px`，filter input `width: 100%` 防止横向溢出。
+
+**风险**: 若改造在文件末尾之后新增 CSS 规则（如 `.newComponent button { min-height: 32px }`），将覆盖 44px 触摸目标。若改造引入固定宽度表格列（如 `width: 200px` 替代 `minmax`），420px 下会出现横向滚动。
+
+**验证方法**: Chrome DevTools → 设置 viewport 420×800 → 逐一点击所有按钮/input/chip → 检查 computed min-height 是否 ≥44px → 检查 `document.documentElement.scrollWidth <= 420`。
+
+**最小修复**: 
+1. 明确约定：**620px 块永远在文件末尾**，或改为 `@media (max-width: 620px) { … !important }`（粗暴但安全）。
+2. 改造中的任何新增 CSS 不得在 620px 块之后添加。
+
+---
+
+## P2 — 低概率，或已有防护
+
+### P2-1: `max-width: 1320px` 约束过紧
+
+**现状**: `main` 在 2560px 屏幕上左右留白各 620px，用户可能觉得"浪费空间"。但这不是 bug，是设计选择。
+
+**验证方法**: 在 1920/2560 viewport 下目测。若产品要求撑满，改为 `max-width: 1800px`。
+
+**修复**: 直接改数值，无级联风险。
+
+### P2-2: `.detailBody` 的 `min-height: 0` 在宽屏下失去意义
+
+**现状**: `min-height: 0` 是让 flex child 可以收缩到内容高度以下的关键属性。宽屏下 detailPanel 高度足够，此属性不触发。窄屏下它是必须的。
+
+**风险**: 无。保留它不造成任何问题。
+
+### P2-3: `.colCheck { width: 30px }` 在 4K 下 checkbox 看起来偏左
+
+**现状**: 30px 列宽在 4K 下 checkbox(16px) 左右各 7px，视觉上可接受。无功能影响。
+
+**风险**: 纯视觉偏好，P2。
+
+---
+
+## 验收检查表 (改造后逐项打勾)
+
+| # | 检查项 | 视口 | 方法 | 通过标准 |
+|---|--------|------|------|----------|
+| 1 | PageDown 滚动 | 任意 | 点击表格空白 → PageDown | 列表滚动 |
+| 2 | PageUp 滚动 | 任意 | 同上 → PageUp | 列表滚动 |
+| 3 | Tab 序无变化 | 任意 | Tab 走一遍所有控件 | main 不被 Tab 进入 |
+| 4 | 表格可见行 ≥15 | 1366×768 | `tbody.children.length` | ≥15 |
+| 5 | 详情 header 可见 | 1366×768 选末行 | 点击末行 → 截图 | 详情 header 在视口内 |
+| 6 | pre 不溢出 | 1920×1080 | 选有长 SKILL.md 的包 | pre 内滚动，无横向溢出 |
+| 7 | 触摸目标 ≥44px | 420×800 | 逐元素 computed min-height | 全部 ≥44px |
+| 8 | 无横向滚动 | 420×800 | `scrollWidth <= 420` | true |
+| 9 | 表格列宽自然 | 1920×1080 | 目测 6 列比例 | 无异常挤压/过宽 |
+| 10 | `npm run build` | — | `cd web && npm run build` | 零错误 |
+
+---
+
+## 总结
+
+- **P0 ×1**: PageDown 键盘可访问性 — 2 行改动（JSX 加 `tabIndex={-1}`，CSS 加 `outline: none` + `:focus-visible`），< 5 分钟修复。
+- **P1 ×3**: 宽屏列宽比例、768p 行数、移动端回退 — 都是"改造时注意验证，出问题再修"，不需要提前改代码。核心防御策略：620px 块保持在文件末尾，不改 `fr` 比例，不改表格行高相关属性。
+- **P2 ×3**: 都是无功能影响的边界情况，不阻塞改造。

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "worker5-coder",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_969f4e3a52c5",
+  "status": "completed",
+  "reply": "## 回归验收结果：12/12 全通过\n\n| 检查 | Viewport | 断言 | 实测 |\n|------|----------|------|------|\n| R1 | 2560×1440 | main 宽度/viewport ≥ 0.70 | **0.703** (1800/2560px) |\n| R2 | 2560×1440 | detail panel ≥ 420px | **661px** |\n| R3 | 2560×1440 | summary 列 ≥ 300px | **525px** |\n| R4 | 2560×1440 | layout 填充 main 区域 ≥ 0.85 | **1.000** (1752/1752px) |\n| R5 | 1366×768 | ≥15 行可见 | **21/50** 行 |\n| R6 | 1366×768 | 行高 ≤ 28px | **25px** |\n| R7 | 1366×768 | action bar 在视口内 | **bottom=124** (limit=750) |\n| R8 | 1440×900 | 底部行选中 → detail 可见 | detail.y=162, action.y=376 |\n| R9 | 1440×900 | checkbox 不切换 detail | before=true, after=true |\n| R10 | 1440×900 | 行点击更新 detail | visible=true |\n| R11 | 420×800 | 无横向滚动 | scrollWidth=420, clientWidth=420 |\n| R12 | 420×800 | 所有按钮 ≥ 44px | min=44px (Refresh)，0 failures |\n\n截图已保存至 `/tmp/regression_*.png`，serve PID 已安全清理。无失败项，无需修复。",
+  "session_id": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/9d3aa5b7-3624-4ef6-8f85-f8c61284119d.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T06:31:20.707809+00:00"
+}

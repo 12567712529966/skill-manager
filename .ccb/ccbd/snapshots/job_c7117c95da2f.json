@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_c7117c95da2f",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "08af53eeb593555be8138de192cfe6eabb00bad729bb70aa5f1f3a5079ec71cd",
+    "last_reply_at": "2026-07-05T06:28:51.938013+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_c7117c95da2f.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T06:28:51.938013+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_c7117c95da2f is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_c7117c95da2f-art_e8646ca7984041a5.txt\nBytes: 9129\nSHA256: 659f0b01833dab7b4a161f639419a891837c0603d1c4349c9338840166c9a890\n\nPreview:\n## 大屏自适应 Skill Registry 工作台 — 设计规格\n\n---\n\n### 1. 容器宽度策略\n\n**现状问题**：`max-width: 1320px` + `margin: 0 auto` 在 2560px 屏上仅占 51.5%，两侧大量留白。\n\n**目标**：工作台核心区域在超宽屏上应利用更多水平空间，但不无限拉伸导致行过长。\n\n| 断点 | 容器规则 | 2560px 时可用宽 | 占视口比 |\n|------|---------|----------------|---------|\n| ≥ 1600px | `width: min(92%, 1920px)`，`padding: clamp(24px, 2vw, 40px)` | 1920px | 75% |\n| 1200–1599px | `width: min(94%, 100%)`，`padding: 24px` | 1503px | 94% |\n| 900–1199px | `width: 100%`，`padding: 20px` | 100% | 100% |\n| < 900px | `width: 100%`，`padding: 16px` | 100% | 100% |\n\n**实现**（替换 `main { max-width: 1320px; padding: 24px; }` 为 media-query 分段）：\n\n```css\nmain {\n  margin: 0 auto;\n  padding: 24px;\n}\n@media (min-width: 1600px) {\n  main { width: min(92%, 1920px); padding: clamp(24px, 2vw, 40px); }\n}\n@media (min-width: 1200px) and (max-width: 1599px) {\n  main { width: min(94%, 100%); padding: 24px; }\n}\n@media (max-width: 1199px) {\n  main { width: 100%; padding: 20px; }\n}\n@media (max-width: 899px) {\n  main { padding: 16px; }\n}\n```\n\n---\n\n### 2. 表格:详情比例\n\n| 断点 | Grid 模板 | 比例 | listPanel min | detailPanel min |\n|------|----------|------|---------------|-----------------|\n| ≥ 1600px | `minmax(720px, 1.6fr) minmax(400px, 0.9fr)` + ga\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_c7117c95da2f.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T06:28:51.938013+00:00"
+    },
+    "finished_at": "2026-07-05T06:28:51.938013+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_e8646ca7984041a5",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_c7117c95da2f-art_e8646ca7984041a5.txt",
+        "bytes": 9129,
+        "sha256": "659f0b01833dab7b4a161f639419a891837c0603d1c4349c9338840166c9a890",
+        "encoding": "utf-8",
+        "preview": "## 大屏自适应 Skill Registry 工作台 — 设计规格\n\n---\n\n### 1. 容器宽度策略\n\n**现状问题**：`max-width: 1320px` + `margin: 0 auto` 在 2560px 屏上仅占 51.5%，两侧大量留白。\n\n**目标**：工作台核心区域在超宽屏上应利用更多水平空间，但不无限拉伸导致行过长。\n\n| 断点 | 容器规则 | 2560px 时可用宽 | 占视口比 |\n|------|---------|----------------|---------|\n| ≥ 1600px | `width: min(92%, 1920px)`，`padding: clamp(24px, 2vw, 40px)` | 1920px | 75% |\n| 1200–1599px | `width: min(94%, 100%)`，`padding: 24px` | 1503px | 94% |\n| 900–1199px | `width: 100%`，`padding: 20px` | 100% | 100% |\n| < 900px | `width: 100%`，`padding: 16px` | 100% | 100% |\n\n**实现**（替换 `main { max-width: 1320px; padding: 24px; }` 为 media-query 分段）：\n\n```css\nmain {\n  margin: 0 auto;\n  padding: 24px;\n}\n@media (min-width: 1600px) {\n  main { width: min(92%, 1920px); padding: clamp(24px, 2vw, 40px); }\n}\n@media (min-width: 1200px) and (max-width: 1599px) {\n  main { width: min(94%, 100%); padding: 24px; }\n}\n@media (max-width: 1199px) {\n  main { width: 100%; padding: 20px; }\n}\n@media (max-width: 899px) {\n  main { padding: 16px; }\n}\n```\n\n---\n\n### 2. 表格:详情比例\n\n| 断点 | Grid 模板 | 比例 | listPanel min | detailPanel min |\n|------|----------|------|---------------|-----------------|\n| ≥ 1600px | `minmax(720px, 1.6fr) minmax(400px, 0.9fr)` + ga\n...[truncated]",
+        "created_at": "2026-07-05T06:28:51.938013+00:00",
+        "expires_at": "2026-07-06T06:28:51.938013Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_c7117c95da2f is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_c7117c95da2f-art_e8646ca7984041a5.txt\nByte...",
+  "updated_at": "2026-07-05T06:28:51.938013+00:00"
+}

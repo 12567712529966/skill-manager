@@ -1,0 +1,213 @@
+Now I have the full picture. Let me cross-reference all four issues against the current CSS/JSX state and our prior findings.
+
+---
+
+## 最终验收矩阵
+
+### 优先级说明
+
+| 标记 | 含义 |
+|------|------|
+| **P0** | 已知失败项，必须修复才能合入 |
+| **P1** | 高优先级，不可妥协 |
+| P2 | 建议项，非阻塞 |
+
+---
+
+### 一、0001 — Workbench Action Bar
+
+| # | 验收标准 | DOM/CSS 选择器 | 验证方法 | 通过阈值 | 失败修复方向 |
+|---|---------|---------------|---------|---------|------------|
+| 1.1 | Install 首屏可见 | `.actionBar input[placeholder*="Source"]` | `boundingBox().y + height < 695` | y-end ≤ 695px | 压缩 actionBar 行高或默认单行 |
+| 1.2 | Search 首屏可见 | `.actionBar input[placeholder*="Query"]` | 同上 | y-end ≤ 695px | 同上 |
+| 1.3 | Publish Selected 首屏可见 | `.actionBar button` 含 batchBadge 相邻 | 同上 + 验证按钮在有选中项时启用 | 可见且 enabled | 同上 |
+| 1.4 | Sync/Adopt 首屏可见且全局 | `.actionBar button:has-text("Sync"), button:has-text("Adopt")` | 验证 selectedIds.size=0 时仍存在且可点击 | 始终存在，不依赖选中 | 如果隐藏了则退回 |
+| 1.5 | Export Targets 不再是大卡片 | `.exportPanel` 默认不可见或折叠；旧 `.tools` 区域不存在 | 验证无独立 Export Targets section 占据整行卡片空间 | 默认折叠/compact，展开后可见 input | 如仍为整行卡片，加 collapse toggle |
+| 1.6 | Install 接受 path/URL | `.actionBar form` 的 input + submit | Playwright: 输入 `/tmp/test` → 提交 → 验证 POST `/api/install` body；再测 `https://github.com/a/b` | API 调用携带正确的 source 值 | 检查 form onSubmit 绑定 |
+| **P0** | **1.7** 窄视口按钮文字不重叠 | `@media (max-width: 620px)` 下 `.actionBarRow` 所有 button | Playwright viewport 360×640：每个 button `textContent` 完整可见，无 `overflow: hidden` 截断 | 所有按钮文字可读，无水平溢出 | `.actionBarRow` flex 改为 column + 按钮 `width: 100%` |
+| 1.8 | `npm run build` 通过 | — | `cd web && npm run build` | exit code 0 | 修复 tsc/vite 错误 |
+
+---
+
+### 二、0002 — Skill Table View
+
+| # | 验收标准 | DOM/CSS 选择器 | 验证方法 | 通过阈值 | 失败修复方向 |
+|---|---------|---------------|---------|---------|------------|
+| 2.1 | 默认列表为 `<table>` 非卡片 | `.skillTable` 存在；`.packageRow` 不存在 | `document.querySelector('.skillTable')` 非 null | table 元素存在 | 如渲染了旧组件则替换 |
+| **P0** | **2.2** 桌面至少 15 行可见 | `.skillTable tbody tr` | 见下方「行数断言」 | `visibleRows ≥ 15` 在 1366×768 视口 | name/id 合并单行（省 12.5px/行），或 td padding 3→2 |
+| 2.3 | 每行含 name/id | `.colNameId strong`, `.colNameId small` | Playwright: 每行 `strong` + `small` 非空 | `innerText.length > 0` | 确保 `pkg.name \|\| pkg.id` 兜底生效 |
+| 2.4 | 每行含中文摘要 | `.colSummary` | Playwright: 每行 text 含 `/\p{Script=Han}/u` 中文字符 | 非空，含至少 1 个中文字符 | `generateChineseSummary` 映射表覆蓋未知 type/scope |
+| 2.5 | 每行含 status badge | `.colStatus .badge` | 每行 badge 的 className 含 `draft` 或 `published` | 每行 badge 非空 | StatusBadge 传入 pkg.status |
+| 2.6 | 每行含 category/source | `.colSource` | 每行 text 非空；有 upstream 的行显示 `GitHub:` 前缀 | 无空列 | `getCategoryOrSource` 三级回退生效 |
+| 2.7 | 每行含 version | `.colVersion` | 每行 text 匹配 SemVer 格式 `/^\d+\.\d+\.\d+/` | 無空列 | 检查 pkg.version 非空 |
+| 2.8 | client-side 筛选仍生效 | `.filters .chip`, `.filterInput` | Playwright: 点 category chip → 验证 `tbody tr` 数量变化；输入 name → 验证过滤 | 行数在筛选后减少，清除后恢复 | `filteredPackages` useMemo 未被绕过 |
+| 2.9 | 行选中支持 batch | `.packageCheck` | Playwright: check 2 个 checkbox → 验证 `.batchBadge` 显示 "2" | badge 内容匹配选中数 | `toggleSelect` + `selectedIds` Set 逻辑正确 |
+| 2.10 | 点行更新 active package | `tr.rowActive` + `.detailPanel` | Playwright: 点击第 3 行 → `.rowActive` 移到该行 + detailPanel 内容更新 | 只有一行有 `.rowActive`，detail 对应该行 | `onClick={() => setSelectedId(pkg.id)}` 绑定正确 |
+| 2.11 | `npm run build` 通过 | — | `cd web && npm run build` | exit code 0 | 修复 tsc/vite 错误 |
+| 2.12 | 窄视口无文字重叠 | `@media (max-width: 620px)` 下 `.tableWrap` | Playwright 360×640：`.tableWrap` 有 `overflow-x: auto` 且 `scrollWidth > clientWidth` 不出格 | 可横向滚动，文字不重叠 | `.tableWrap { overflow-x: auto }` 生效 |
+
+#### 2.2 行数断言（Playwright 脚本）
+
+```typescript
+const VH = 695; // macOS 1366×768
+const rows = page.locator('.skillTable tbody tr');
+let visible = 0;
+for (const row of await rows.all()) {
+  const box = await row.boundingBox();
+  if (!box) continue;
+  if (box.y + box.height <= VH && box.y >= 0) visible++;
+}
+// P0 失败判据: visible < 15
+// 当前实测预计: 12 (best) / 11 (typ) / 10 (worst)
+expect(visible).toBeGreaterThanOrEqual(15);
+```
+
+---
+
+### 三、0003 — Sticky Skill Detail Pane
+
+| # | 验收标准 | DOM/CSS 选择器 | 验证方法 | 通过阈值 | 失败修复方向 |
+|---|---------|---------------|---------|---------|------------|
+| **P0** | **3.1** 选底部行后 detail 在视口内 | `.listPanel tbody tr:last-child` + `.detailPanel` | Playwright: 点最后一可见行 → 验证 `.detailPanel` 顶部 `boundingBox().y ≥ 0` 且 `< VH` | detail 面板 header 在视口内（不要求整个面板） | `.detailPanel { position: sticky; top: 16px; }` 或 `.layout { align-items: start; }` 确保 detail 滚动独立 |
+| 3.2 | detail 显示中文摘要 + metadata + Publish | `.detailPanel` 内 `.description` + `.detailGrid` + `.actions button` | Playwright: 验证 `.detailGrid` 6 个 field 非空；`.description` 非空；Publish 按钮可见 | 摘要/metadata/actions 在面板可滚动区域之上 | 将 actions + metadata 放入不可滚动的 header 区 |
+| 3.3 | raw content 在 detail 内独立滚动 | `.detailPanel pre` 或其容器 | Playwright: `.detailPanel pre` 有 `overflow-y: auto` 且 `max-height` 非 none | `overflow: auto` + maxHeight ≤ panel 剩余空间 | 给 pre 容器设 `overflow-y: auto; max-height: calc(100vh - Xpx)` |
+| 3.4 | 长 content 不产生空白区 | `.detailPanel` | Playwright: 长 content 场景下 `.detailPanel` 高度不超过 `.listPanel` 高度 | `detailPanel.height ≤ listPanel.height` | 同 3.3，限制 detailPanel 最大高度 |
+| 3.5 | Published Versions 仍可用 | `.versions button` | Playwright: 点击版本快照 → 确认 rollback API 被调用 | 按钮可点击，还原后 refresh 触发 | versions 组件逻辑未被移除 |
+| 3.6 | `npm run build` 通过 | — | `cd web && npm run build` | exit code 0 | — |
+| **P0** | **3.7** 浏览器验证 bottom-row + detail 同屏 | 同 3.1 | 肉眼验证：截图显示选中行 + detail header 在同一视口 | 两者同屏可见 | sticky detail panel 或列表+详情的独立滚动 |
+
+---
+
+### 四、0004 — Batch Selection Polish
+
+| # | 验收标准 | DOM/CSS 选择器 | 验证方法 | 通过阈值 | 失败修复方向 |
+|---|---------|---------------|---------|---------|------------|
+| 4.1 | 选中后显示可见计数 | `.batchBadge` | Playwright: check 1→2→3 行，badge text 变化 | badge text = `N selected`，N 匹配 checked 数 | `selectedIds.size` 渲染到 badge |
+| 4.2 | Publish Selected 在 actionBar | `.actionBar button:has-text("Publish")` 或等效 | Playwright: 有选中时按钮 enabled；无选中时 disabled 或隐藏 | enabled 状态与 selectedIds.size>0 联动 | 绑定 `disabled={selectedIds.size === 0}` |
+| 4.3 | Mark Draft Selected 可用 | `.actionBar button:has-text("Draft")` 或等效 | 同上 | enabled 状态联动 | 同 4.2 |
+| 4.4 | batch publish 后状态刷新 | `.colStatus .badge` | Playwright: 发布 draft → 验证对应行 badge class 变为 `.published` | 操作后行状态正确 | `batchPublish` 结束后调 `await refresh()` |
+| 4.5 | batch mark-draft 后状态刷新 | 同上 | 将已发布改回 draft → 验证 badge class 变为 `.draft` | 操作后行状态正确 | `batchMarkDraft` 结束后调 `await refresh()` |
+| 4.6 | 成功操作后清除选择 | `.batchBadge`, `.packageCheck:checked` | Playwright: 批量操作完成后 checked=0，badge 消失 | badge 不存在，无 checked checkbox | `setSelectedIds(new Set())` 在成功路径执行 |
+| 4.7 | 部分失败显示失败 ID | `.notice.error` | Playwright: Mock 一个 API 返回 500 → 验证 notice 文本包含该 package id | notice text 包含失败 id | `batchPublish`/`batchMarkDraft` 中 errors 数组拼接入 notice |
+
+---
+
+### 五、P0 汇总（已知真实失败）
+
+| ID | 问题 | 严重度 | 当前实测 | 目标 | 推荐修复 |
+|----|------|--------|---------|------|---------|
+| **2.2** | 1366×768 仅 10–12 行，不到 15 | **阻塞** | best: 12 行 | ≥15 行 | name/id 合并单行：`<strong>{name} ({id})</strong>`，省 12.5px/行 → 15 行 = 330px → 充裕 |
+| **3.1/3.7** | 选底部行后 detail 可能不在视口 | **阻塞** | 需实测 | detail header 同屏 | `.detailPanel { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; }` 或给 `.layout` 子面板独立滚动 |
+| **1.7** | 360×640 移动端按钮可能溢出 | **高** | 需实测 | 无截断 | `@media (max-width: 620px)` 下 `.actionBarRow { flex-direction: column; }` + button `width: 100%`（CSS 第 608–614 行已声明但需验证生效） |
+| 3.3 | pre 不独立滚动导致页级滚动 | **高** | 需实测 | pre 有 `overflow-y: auto` | `.detailPanel pre { max-height: 40vh; overflow-y: auto; }` |
+
+### 六、Playwright 一键验收脚本骨架
+
+```typescript
+import { test, expect } from '@playwright/test';
+
+const VH = 695;
+const VW = 1366;
+
+test.describe('Workbench Usability Slice — 1366×768', () => {
+
+  test('0001 — ActionBar all entries visible first-viewport', async ({ page }) => {
+    await page.setViewportSize({ width: VW, height: VH });
+    await page.goto('http://127.0.0.1:3000');
+
+    const actionBar = page.locator('.actionBar');
+    const box = await actionBar.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y + box!.height).toBeLessThan(VH);
+
+    // Verify each required entry exists
+    const entries = ['Sync', 'Adopt'];
+    for (const label of entries) {
+      await expect(page.locator('.actionBar').getByText(label).first()).toBeVisible();
+    }
+  });
+
+  test('0002 — Table ≥15 rows visible', async ({ page }) => {
+    await page.setViewportSize({ width: VW, height: VH });
+    await page.goto('http://127.0.0.1:3000');
+
+    // Seed data: need ≥15 packages in the registry for this test
+    const rows = page.locator('.skillTable tbody tr');
+    const count = await rows.count();
+    if (count < 15) test.skip();
+
+    let visible = 0;
+    for (const row of await rows.all()) {
+      const box = await row.boundingBox();
+      if (box && box.y + box.height <= VH && box.y >= 0) visible++;
+    }
+    expect(visible).toBeGreaterThanOrEqual(15);
+  });
+
+  test('0002 — Summary column ≥100px', async ({ page }) => {
+    await page.setViewportSize({ width: VW, height: VH });
+    await page.goto('http://127.0.0.1:3000');
+
+    const th = page.locator('.colSummary');
+    const box = await th.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThanOrEqual(100);
+  });
+
+  test('0003 — Bottom row selection keeps detail in view', async ({ page }) => {
+    await page.setViewportSize({ width: VW, height: VH });
+    await page.goto('http://127.0.0.1:3000');
+
+    const rows = page.locator('.skillTable tbody tr');
+    const count = await rows.count();
+    if (count < 10) test.skip();
+
+    await rows.nth(count - 1).click();
+    const detail = page.locator('.detailPanel');
+    await expect(detail).toBeVisible();
+    const box = await detail.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+  });
+
+  test('0004 — Batch selection shows count badge', async ({ page }) => {
+    await page.setViewportSize({ width: VW, height: VH });
+    await page.goto('http://127.0.0.1:3000');
+
+    const checks = page.locator('.packageCheck');
+    const count = await checks.count();
+    if (count < 3) test.skip();
+
+    await checks.nth(0).check();
+    await checks.nth(1).check();
+    await checks.nth(2).check();
+
+    await expect(page.locator('.batchBadge')).toContainText('3');
+  });
+
+  test('0004 — Batch complete clears selection', async ({ page }) => {
+    await page.setViewportSize({ width: VW, height: VH });
+    await page.goto('http://127.0.0.1:3000');
+
+    const checks = page.locator('.packageCheck');
+    if (await checks.count() < 1) test.skip();
+    await checks.first().check();
+
+    const publishBtn = page.locator('.actionBar').getByText(/Publish/).first();
+    await publishBtn.click();
+
+    // After batch completes, badge should disappear
+    await expect(page.locator('.batchBadge')).not.toBeVisible();
+    await expect(checks.first()).not.toBeChecked();
+  });
+});
+```
+
+### 七、未覆盖的非功能性项
+
+| 项目 | 检查方法 | 备注 |
+|------|---------|------|
+| Rust 测试不受影响 | `cargo test --workspace` | PRD 明确要求不碰后端 |
+| 无新增 npm 依赖 | `git diff -- web/package.json` | 应无变更 |
+| CSS 无 unused 选择器 | `grep` 旧类名（`.packageRow`, `.packageRowWrap`）确认已删除 | 复查 `styles.css` |
+| 无 console 日志残留 | Playwright 监听 `page.on('console')` | 无 `console.log` 调式代码 |

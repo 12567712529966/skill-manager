@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_3f94365d0abb",
+  "agent_name": "reviewer2-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "5283e7084486cf7d46e40f131721f39040c12ed237191af1c6b17297fc282a99",
+    "last_reply_at": "2026-07-05T04:09:54.110326+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_3f94365d0abb.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T04:09:54.110326+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_3f94365d0abb is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_3f94365d0abb-art_d5eaa927122849a2.txt\nBytes: 11171\nSHA256: abdcaacf8984fb70ad495f327ca51f20810afa01f35b6e9cd00fd3944958884f\n\nPreview:\n以下是完整的审查报告。\n\n---\n\n## 前端实施风险审查：`web/src/main.tsx` + `styles.css`\n\n### 1. Selection / 状态一致性风险\n\n| # | 风险 | 位置 | 失败判据 | 复核步骤 |\n|---|------|------|----------|----------|\n| S1 | **`selected` 回退到 `packages[0]` 可能静默切换选中项** | L126-129 | `selectedId` 指向的包被外部删除后，refresh 使 `selected` 自动切到列表第一个包，用户无感知 | 1. 在 UI 中选中包 A；2. 用 CLI `rm` 删除 A 的数据（或另一 tab publish 后删除）；3. 点击 Refresh；4. 观察详情面板是否静默切换到包 B |\n| S2 | **`selectedId` 残留导致旧 ID 与新数据不匹配** | L126-129, L180-181 | 全部包删除后再新增包，`selectedId` 仍是旧 ID，`selected` 回退到 `packages[0]`（新包），但 `selectedId` state 未更新 | 1. 清空 registry；2. 添加包 A（selectedId = A）；3. 删除包 A；4. 添加包 B；5. 检查 `selectedId` 是否仍为 A，但详情显示 B |\n| S3 | **`selected?.id` 为 undefined 时 detail panel 正常** | L532, L591-592 | `packages` 为空数组时 `selected = undefined`（因为 `packages[0]` 是 undefined），详情区应显示 \"Select a package\" | 1. 启动未初始化的 registry；2. 确认详情区显示占位文字而非白屏或报错 |\n| S4 | **批量操作后 selection 状态正确** | L246, L273 | batchPublish/batchMarkDraft 后 `setSelectedIds(new Set())` 清空勾选，但若 refresh 改变了 `selected` 指向的包，详情面板内容可能突变 | 1. 勾选 3 个 draft 包；2. 批量 publish；3. 确认勾选框全部清除，详情面板显示正确 |\n| S5 | **`selected` 依赖 `packages` 引用变化** | L126-129 | `useMemo` 依赖 `[packages, selectedId]`，但 `refresh()` 每次创建新数组引用，导致 `selected` 必定重算。无功\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_3f94365d0abb.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T04:09:54.110326+00:00"
+    },
+    "finished_at": "2026-07-05T04:09:54.110326+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_d5eaa927122849a2",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_3f94365d0abb-art_d5eaa927122849a2.txt",
+        "bytes": 11171,
+        "sha256": "abdcaacf8984fb70ad495f327ca51f20810afa01f35b6e9cd00fd3944958884f",
+        "encoding": "utf-8",
+        "preview": "以下是完整的审查报告。\n\n---\n\n## 前端实施风险审查：`web/src/main.tsx` + `styles.css`\n\n### 1. Selection / 状态一致性风险\n\n| # | 风险 | 位置 | 失败判据 | 复核步骤 |\n|---|------|------|----------|----------|\n| S1 | **`selected` 回退到 `packages[0]` 可能静默切换选中项** | L126-129 | `selectedId` 指向的包被外部删除后，refresh 使 `selected` 自动切到列表第一个包，用户无感知 | 1. 在 UI 中选中包 A；2. 用 CLI `rm` 删除 A 的数据（或另一 tab publish 后删除）；3. 点击 Refresh；4. 观察详情面板是否静默切换到包 B |\n| S2 | **`selectedId` 残留导致旧 ID 与新数据不匹配** | L126-129, L180-181 | 全部包删除后再新增包，`selectedId` 仍是旧 ID，`selected` 回退到 `packages[0]`（新包），但 `selectedId` state 未更新 | 1. 清空 registry；2. 添加包 A（selectedId = A）；3. 删除包 A；4. 添加包 B；5. 检查 `selectedId` 是否仍为 A，但详情显示 B |\n| S3 | **`selected?.id` 为 undefined 时 detail panel 正常** | L532, L591-592 | `packages` 为空数组时 `selected = undefined`（因为 `packages[0]` 是 undefined），详情区应显示 \"Select a package\" | 1. 启动未初始化的 registry；2. 确认详情区显示占位文字而非白屏或报错 |\n| S4 | **批量操作后 selection 状态正确** | L246, L273 | batchPublish/batchMarkDraft 后 `setSelectedIds(new Set())` 清空勾选，但若 refresh 改变了 `selected` 指向的包，详情面板内容可能突变 | 1. 勾选 3 个 draft 包；2. 批量 publish；3. 确认勾选框全部清除，详情面板显示正确 |\n| S5 | **`selected` 依赖 `packages` 引用变化** | L126-129 | `useMemo` 依赖 `[packages, selectedId]`，但 `refresh()` 每次创建新数组引用，导致 `selected` 必定重算。无功\n...[truncated]",
+        "created_at": "2026-07-05T04:09:54.110326+00:00",
+        "expires_at": "2026-07-06T04:09:54.110326Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_3f94365d0abb is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_3f94365d0abb-art_d5eaa927122849a2.txt\nByte...",
+  "updated_at": "2026-07-05T04:09:54.110326+00:00"
+}

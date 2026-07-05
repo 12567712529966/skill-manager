@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_a719eecb32d6",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "3d9a49b0d814dc00dd37fd5010f9ab4bcd503866b80808218b5a68dd64d467f0",
+    "last_reply_at": "2026-07-05T11:03:57.597443+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_a719eecb32d6.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T11:03:57.597443+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "7 passed, 0 failed. 代码状态（与 reviewer 要求逐一对应）：\n\n| 要求 | 行号 | 测试 |\n|---|---|---|\n| A) empty token → 401，不 next.run | 180-187 | `cloud_unauthorized_empty_token_401` ✅ |\n| B) 无 /api/mode 免认证旁路 | 190（直接进入 auth header 检查）| `cloud_token_gates_all_api_endpoints` ✅ |\n| C) project_handler reject_in_cloud | 552 | `cloud_project_returns_403` ✅ |\n| D) discover_targets State + reject | 601-605 | `cloud_discover_targets_returns_403` ✅ |\n\n五项 P0 全部就绪，7/7 targeted tests 通过。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_a719eecb32d6.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T11:03:57.597443+00:00"
+    },
+    "finished_at": "2026-07-05T11:03:57.597443+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "7 passed, 0 failed. 代码状态（与 reviewer 要求逐一对应）：\n\n| 要求 | 行号 | 测试 |\n|---|---|---|\n| A) empty token → 401，不 next.run | 180-187 | `cloud_unauthorized_empty_token_401` ✅ |\n| B) 无 /api/mode 免认证旁路 | 190（直接进入 auth header 检查）| `cloud_token_gates_all_ap...",
+  "updated_at": "2026-07-05T11:03:57.597443+00:00"
+}

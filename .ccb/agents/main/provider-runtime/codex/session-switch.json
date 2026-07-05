@@ -1,0 +1,13 @@
+{
+  "state": "auto_rebound",
+  "reason": "single_managed_session_switch",
+  "committed": true,
+  "old_session_id": "019f3138-510d-7081-9556-84c373af4196",
+  "old_session_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/main/provider-state/codex/home/sessions/2026/07/05/rollout-2026-07-05T15-40-02-019f3138-510d-7081-9556-84c373af4196.jsonl",
+  "candidate": {
+    "session_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/main/provider-state/codex/home/sessions/2026/07/05/rollout-2026-07-05T15-50-19-019f3141-bdd0-7810-a3a2-d47a9878b502.jsonl",
+    "session_id": "019f3141-bdd0-7810-a3a2-d47a9878b502",
+    "mtime": 1783237831.9352226
+  },
+  "updated_at": "2026-07-05T07:50:32.144132+00:00"
+}

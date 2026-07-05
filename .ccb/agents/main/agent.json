@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "record_type": "agent_spec",
+  "name": "main",
+  "provider": "codex",
+  "target": ".",
+  "workspace_mode": "inplace",
+  "workspace_root": null,
+  "workspace_path": null,
+  "workspace_group": null,
+  "provider_command_template": null,
+  "runtime_mode": "pane-backed",
+  "restore_default": "auto",
+  "permission_default": "manual",
+  "queue_policy": "serial-per-agent",
+  "model": null,
+  "startup_args": [],
+  "env": {
+    "CUSTOM_OPEN_API_KEY": "<REDACTED_API_KEY>"
+  },
+  "api": {},
+  "provider_profile": {
+    "mode": "inherit",
+    "home": null,
+    "env": {},
+    "inherit_api": true,
+    "inherit_auth": true,
+    "inherit_config": true,
+    "inherit_skills": true,
+    "inherit_commands": true,
+    "inherit_memory": true
+  },
+  "branch_template": null,
+  "labels": [],
+  "description": "协调者：使用第一性原理思考, 负责澄清需求、制定任务计划、定义可判定验收标准、派发实现任务、跟进进度和汇总结果；不直接修改文件。Repeat delegation, 30-second health checks, Give worker more time to fix it, as long as he doesn't stop working, and review until every criterion is `pass`.",
+  "role": "agentroles.su_ccb",
+  "watch_paths": [],
+  "dispatch_disabled": false
+}

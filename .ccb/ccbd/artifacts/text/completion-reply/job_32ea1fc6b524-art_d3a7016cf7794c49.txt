@@ -1,0 +1,173 @@
+Now I have the full diff. Let me compile the regression review checklist.
+
+---
+
+## 0004 防回归审查清单 (worker1 返工后)
+
+### 已识别的变更摘要
+
+| 变更 | 类型 | 0004 相关 |
+|------|------|-----------|
+| `WorkbenchActionBar` 新组件 | 0001 新增 | batch 按钮迁移目标 |
+| `<table>` 替换 `<div>` 列表 | 0002 新增 | checkbox 行内行为 |
+| `ok===0` 三路分支文案 | 0004 优化 | 直接相关 |
+| `role="alert"` 加到 notice | 0004 优化 | 直接相关 |
+| 旧 `batchBar` 删除 | 清理 | 避免重复渲染 |
+| 旧 `tools` section 删除 | 清理 | 避免重复按钮 |
+| `toggleSelect` / `selectedIds` / `busy` / `notice` | 无变更 | — |
+
+---
+
+### 逐项检查清单
+
+#### 1. ActionBar 内 batch 按钮
+
+**判断标准**: 打开页面 → 不勾选任何行 → Action Bar 中**不应出现** batch 按钮组。勾选一行 → batch 按钮组**立即出现**，包含: 选中数文本、Publish Selected、Mark Draft、Clear。取消最后一行勾选 → 按钮组**立即消失**。
+
+```
+检查步骤:
+  □ a. selectedIds.size === 0 时，ActionBar 无 "N selected" / Publish Selected / Mark Draft / Clear
+  □ b. 勾选第 1 行 → batch 按钮组立即渲染在 ActionBar 内
+  □ c. 勾选第 2 行 → 选中数从 "1 selected" 变为 "2 selected"
+  □ d. 取消所有勾选 → batch 按钮组消失
+  □ e. Publish Selected 的 disabled 属性 = busy || selectedIds.size === 0
+  □ f. Mark Draft 的 disabled 属性 = busy || selectedIds.size === 0
+  □ g. Clear 的 disabled 属性 = busy
+```
+
+**已知风险**: JSX 中用 `<>...</>` fragment 包裹 batch 按钮（diff L283 附近）。确认 fragment 正确放在 `actionBarRow` div 内部，不与全局按钮隔离开。
+
+#### 2. selectedIds 与 table checkbox
+
+**判断标准**: 勾选 checkbox 只切换 `selectedIds`，不触发行的 `onClick`（不改变详情面板）。点击行（非 checkbox 区域）只更新详情面板，不影响 `selectedIds`。
+
+```
+检查步骤:
+  □ a. 点击 checkbox → checked 状态切换 → stopPropagation 生效(不触发 tr onClick)
+  □ b. 点击行文字区域 → 详情面板更新为对应 package → checkbox 不受影响
+  □ c. 已选中的行在表格中 checkbox 保持 checked 状态
+  □ d. toggleSelect 仍通过 setSelectedIds(prev => new Set(prev)...) 不可变更新
+  □ e. 选中跨过滤器的行仍保持 checked(selectedIds 不因过滤变化)
+  □ f. tr onClick 用 setSelectedId(pkg.id) 而非 selectedIds
+```
+
+**已知风险**: `<tr onClick={...}>` 替换了原来的 `<button onClick={...}>`。确认 checkbox 的 `e.stopPropagation()` 对 `<tr>` 的 click 事件同样生效（DOM 冒泡机制保证这一点，但需实际点击验证）。
+
+#### 3. hidden selected
+
+**判断标准**: 选中若干行 → 应用过滤器隐藏其中部分 → batch 按钮仍然可见，选中数不变 → 点 Publish Selected → **被隐藏的行仍被操作**。
+
+```
+检查步骤:
+  □ a. 选中 3 行(确保它们跨不同 category/status)
+  □ b. 切换过滤器使其中 2 行不可见
+  □ c. batch 按钮仍显示 "3 selected"(非 "1 selected")
+  □ d. 点 Publish Selected → 3 个都被 publish(包括不可见的 2 个)
+  □ e. 刷新后选中清空，3 个状态均已更新
+```
+
+**已知风险**: 当前无 "2 filtered out" 提示。用户可能忘记自己选了被过滤的行。这是已知设计决策，不是 bug。但如果产品要求后续加上提示，应在此处做视觉增强。
+
+#### 4. ok===0 文案
+
+**判断标准**: 全部失败时 notice 不出现 "0 published" 字样。
+
+`batchPublish` 三路分支（diff L462-468）:
+```
+全部成功: "N published."
+部分成功: "N published, M errors: a: msg; b: msg"
+全部失败: "Publish failed: a: msg; b: msg"     ← 新增，不应含 "0 published"
+```
+
+`batchMarkDraft` 三路分支（diff L491-497）:
+```
+全部成功: "N marked draft."
+部分成功: "N marked draft, M errors: a: msg; b: msg"
+全部失败: "Mark draft failed: a: msg; b: msg"   ← 新增，不应含 "0 marked draft"
+```
+
+```
+检查步骤:
+  □ a. 确认 batchPublish 有 ok === 0 分支
+  □ b. 确认 batchMarkDraft 有 ok === 0 分支
+  □ c. 模拟全部失败 → notice 文案不含 "0 published" / "0 marked draft"
+  □ d. 模拟部分成功(1 成功 1 失败) → 仍显示 "1 published, 1 errors: ..."
+  □ e. 全部成功 → 仍显示 "N published." 不变
+```
+
+#### 5. role="alert"
+
+**判断标准**: notice div 有 `role="alert"` 属性。
+
+```
+检查步骤:
+  □ a. 检查 notice div: <div className={`notice ${notice.kind}`} role="alert">
+  □ b. 屏幕阅读器应在 notice 内容变化时自动播报
+  □ c. 部分失败(error kind)时 notice 仍正确渲染 error 样式 + alert role
+```
+
+**已知风险**: `role="alert"` 只在内容变化时播报。如果同一 kind + 同一 text 连续出现两次，屏幕阅读器不会重复播报。但 batch 操作的 notice text 几乎总是不同（选中数不同或 id 不同），所以实际影响很小。
+
+#### 6. busy 互锁正确性
+
+```
+检查步骤:
+  □ a. 触发 batchPublish 后 → busy=true → ActionBar 中所有 batch 按钮 disabled
+  □ b. Install/Search/Sync/Adopt 按钮也 disabled(busy=true)
+  □ c. 操作结束后 → busy=false → 所有按钮恢复
+  □ d. 快速双击 Publish Selected → 第二次无效果(disabled 阻止)
+  □ e. 操作过程中点击 Clear → 无效果(disabled)
+```
+
+**已知风险**: `setBusy(false)` 仍在 batchPublish/batchMarkDraft 末尾同步执行（无 try/finally）。如果 `refresh()` 抛出未被捕获的异常，busy 永久卡住。这是**已有问题**，非本次引入。
+
+#### 7. 旧代码清理确认
+
+```
+检查步骤:
+  □ a. 搜索 "batchBar" → 在 main.tsx 中无残留
+  □ b. 搜索 "Publish Selected" → 仅出现在 WorkbenchActionBar 中，且仅一处
+  □ c. 搜索 "Mark Draft Selected" → 同上
+  □ d. 确认 tools section(底部 Install/Search/Export/Sync 卡片)已删除
+  □ e. 确认 export targets 从独立卡片变为 ActionBar 折叠面板
+  □ f. 确认 Install/Search/Sync/Adopt 只有 ActionBar 一处入口，无重复按钮
+```
+
+#### 8. 端到端场景（最终验证）
+
+```
+  □ H1. 快乐路径: 选中 3 draft → Publish Selected → 刷新 → 3 个变 published → 选中清空 → notice "3 published."
+  □ H2. 部分失败: 选中 2 → 一个 API 失败 → notice 红色 → 成功项已刷新 → 失败 id 在文案中
+  □ H3. 全部失败: 选中 2 → 全失败 → notice 红色 → 文案为 "Publish failed: a: msg; b: msg"
+  □ H4. Mark Draft: 选中 2 published → Mark Draft → 刷新 → 2 变 draft → 选中清空
+  □ H5. Clear: 选中 3 → Clear → batch 按钮消失 → 选中数归零 → 无 API 调用
+  □ H6. 防重复: busy 期间所有 action 按钮不可点击
+  □ H7. 过滤器下 batch: 选中 3 → 过滤 → batch 按钮仍在 → 操作仍对 3 个生效
+  □ H8. npm run build 通过
+```
+
+---
+
+### 风险排序
+
+| 优先级 | 条目 | 原因 |
+|--------|------|------|
+| **P0** | 2.f - tr onClick 与 stopPropagation | 勾选是否意外切换详情面板 |
+| **P0** | 1.e-g - disabled 绑定是否正确 | busy 期间防重复的核心防线 |
+| **P1** | 3.d - hidden selected 仍被操作 | 行为正确但可能引起用户困惑 |
+| **P1** | 4.c - ok===0 文案不含 "0 published" | 用户可见文案质量 |
+| **P2** | 7 - 旧代码残留 | 重复按钮让用户困惑但不破坏功能 |
+
+### 快速验证命令
+
+审查时在浏览器中打开 Web UI，在 console 中执行以下检查:
+
+```js
+// 快照 batch 函数引用（确认未被改写）
+// 在 React DevTools 中查看 App 组件的 props/state
+// 或在 console 中手动触发:
+//   - 选中 2 行
+//   - 检查 ActionBar DOM: document.querySelector('.batchBadge')?.textContent
+//   - 应输出 "2 selected"
+//   - 检查 disabled: document.querySelectorAll('.actionBar button[disabled]')
+```

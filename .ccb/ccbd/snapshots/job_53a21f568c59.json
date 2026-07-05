@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_53a21f568c59",
+  "agent_name": "worker3-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "c0542972793d816b09a66aadae7978d10268b02d00703bc45624d2755d8d67f2",
+    "last_reply_at": "2026-07-05T11:13:08.321911+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_53a21f568c59.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T11:13:08.321911+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "All four reviewer checks pass:\n\n| Check | Result |\n|-------|--------|\n| `rg \"skipped_conflict[^s]\"` — singular form | No matches (all `skipped_conflicts` plural) |\n| `rg \"/api/packages\"` in cloud_pull.rs | No matches (uses `/api/published`) |\n| `cargo build --workspace` | Pass |\n| `cargo test -p skillmgr-core` | 120 passed, 0 failed |\n\nThe code on disk is already correct — `skipped_conflicts` (plural) throughout, `dry_run: bool` in `PullReport`, `GET /api/published` in `fetch_published_packages`, single implementation in `cloud_pull.rs` (no `pull.rs`). The previous review may have been against stale state; no further changes needed.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_53a21f568c59.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T11:13:08.321911+00:00"
+    },
+    "finished_at": "2026-07-05T11:13:08.321911+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "All four reviewer checks pass:\n\n| Check | Result |\n|-------|--------|\n| `rg \"skipped_conflict[^s]\"` — singular form | No matches (all `skipped_conflicts` plural) |\n| `rg \"/api/packages\"` in cloud_pull.rs | No matches (uses `/api/published`)...",
+  "updated_at": "2026-07-05T11:13:08.321911+00:00"
+}

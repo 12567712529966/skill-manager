@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_ea133a6c0bb3",
+  "agent_name": "worker1-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "be87800f5bdc1c78050a96856333d687aa7d69fa4939c9d97ce89dea7a61cae4",
+    "last_reply_at": "2026-07-05T06:33:22.412775+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_ea133a6c0bb3.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T06:33:22.412775+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "完成。改动仅一行新增的媒体查询：\n\n### 改动\n\n`styles.css` 新增 981–1199px 响应式断点：\n\n```\ngrid-template-columns: minmax(500px, 1.25fr) minmax(360px, 0.72fr);\n```\n\n### 关键断点数值验证\n\n| 视口 | 规则 | 表格宽 | detail 宽 | summary | 判定 |\n|------|------|--------|-----------|---------|------|\n| **1024px** | mid-width | ~580px | 360px | ~209px | ≥180 ✓ |\n| 1199px | mid-width | ~716px | ~418px | ~300px | ≥180 ✓ |\n| 1200px | default | ~703px | ~433px | ~290px | ≥180 ✓ |\n| 1366px | default | ~794px | ~488px | ~370px | ≥15 rows ✓ |\n| 2560px | default | ~1092px | ~672px | ~551px | ≥420, ≥70% ✓ |\n| 420px | single-col | full | full | — | 44px touch ✓ |\n\n- 大屏 default 规则 (`minmax(420px, 0.8fr)`) 完全不受影响\n- 1366px 表格行高不变，15 行 gate 保持\n- `npm run build` PASS",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_ea133a6c0bb3.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T06:33:22.412775+00:00"
+    },
+    "finished_at": "2026-07-05T06:33:22.412775+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "完成。改动仅一行新增的媒体查询：\n\n### 改动\n\n`styles.css` 新增 981–1199px 响应式断点：\n\n```\ngrid-template-columns: minmax(500px, 1.25fr) minmax(360px, 0.72fr);\n```\n\n### 关键断点数值验证\n\n| 视口 | 规则 | 表格宽 | detail 宽 | summary | 判定 |\n|------|------|--------|-----------|--------...",
+  "updated_at": "2026-07-05T06:33:22.412775+00:00"
+}

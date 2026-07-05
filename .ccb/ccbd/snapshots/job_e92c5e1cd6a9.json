@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_e92c5e1cd6a9",
+  "agent_name": "worker3-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "ec43e307de709a3a0c26e48c47fce452114dcddf95cc0dfa29e85a55020af959",
+    "last_reply_at": "2026-07-05T04:09:40.416654+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_e92c5e1cd6a9.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:09:40.416654+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_e92c5e1cd6a9 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_e92c5e1cd6a9-art_0ed91bc7379e4801.txt\nBytes: 6918\nSHA256: fe54278db3c28449940dfdd6d0791fa868e70651bd6ec9ab19c06ff6dbc6913e\n\nPreview:\nHere is the design review for `docs/issues/0003-sticky-skill-detail-pane.md`.\n\n---\n\n## Design Review: Sticky Skill Detail Pane\n\n### Current Architecture\n\nThe layout uses a simple 2-column CSS Grid (`.layout`, line 182–186 of `styles.css`):\n\n```css\n.layout {\n  display: grid;\n  grid-template-columns: 360px minmax(0, 1fr);\n  gap: 16px;\n}\n```\n\nBoth columns stretch to the same row height (`align-items: stretch` is the grid default). When the left list is long, the right detail panel stretches too — creating the blank area the issue describes. The `<pre>` already has `max-height: 360px; overflow: auto`, but this is a fixed clamp, not viewport-filling.\n\nThe detail panel's DOM order in `main.tsx` (lines 527–593) is:\n\n```\npanelHeader → detailGrid → description → tags → <pre> → actions (Publish) → versions\n```\n\nThe Publish button and Published Versions sit **below** the raw content in the DOM.\n\n---\n\n### Proposed Implementation\n\nThree discrete changes — all confined to CSS and JSX reordering, no new dependencies:\n\n#### 1. CSS: Sticky layout + scroll container (`styles.css`)\n\n**Change the grid to not stretch items:**\n```css\n.layout {\n  align-items: start;  /* panels size to their own content *\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_e92c5e1cd6a9.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:09:40.416654+00:00"
+    },
+    "finished_at": "2026-07-05T04:09:40.416654+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_0ed91bc7379e4801",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_e92c5e1cd6a9-art_0ed91bc7379e4801.txt",
+        "bytes": 6918,
+        "sha256": "fe54278db3c28449940dfdd6d0791fa868e70651bd6ec9ab19c06ff6dbc6913e",
+        "encoding": "utf-8",
+        "preview": "Here is the design review for `docs/issues/0003-sticky-skill-detail-pane.md`.\n\n---\n\n## Design Review: Sticky Skill Detail Pane\n\n### Current Architecture\n\nThe layout uses a simple 2-column CSS Grid (`.layout`, line 182–186 of `styles.css`):\n\n```css\n.layout {\n  display: grid;\n  grid-template-columns: 360px minmax(0, 1fr);\n  gap: 16px;\n}\n```\n\nBoth columns stretch to the same row height (`align-items: stretch` is the grid default). When the left list is long, the right detail panel stretches too — creating the blank area the issue describes. The `<pre>` already has `max-height: 360px; overflow: auto`, but this is a fixed clamp, not viewport-filling.\n\nThe detail panel's DOM order in `main.tsx` (lines 527–593) is:\n\n```\npanelHeader → detailGrid → description → tags → <pre> → actions (Publish) → versions\n```\n\nThe Publish button and Published Versions sit **below** the raw content in the DOM.\n\n---\n\n### Proposed Implementation\n\nThree discrete changes — all confined to CSS and JSX reordering, no new dependencies:\n\n#### 1. CSS: Sticky layout + scroll container (`styles.css`)\n\n**Change the grid to not stretch items:**\n```css\n.layout {\n  align-items: start;  /* panels size to their own content *\n...[truncated]",
+        "created_at": "2026-07-05T04:09:40.416654+00:00",
+        "expires_at": "2026-07-06T04:09:40.416654Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_e92c5e1cd6a9 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_e92c5e1cd6a9-art_0ed91bc7379e4801.txt\nByte...",
+  "updated_at": "2026-07-05T04:09:40.416654+00:00"
+}

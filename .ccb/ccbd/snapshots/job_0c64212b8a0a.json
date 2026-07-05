@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_0c64212b8a0a",
+  "agent_name": "worker4-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "3d25a13ba8256e41690adfb37c4d1e1be4f2b44f138603e3ff97c30c6d91fff9",
+    "last_reply_at": "2026-07-05T10:49:29.471971Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_0c64212b8a0a",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 5,
+      "updated_at": "2026-07-05T10:49:29.471971Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "Identified:\n\n- **worker1** (keep): PID 32226, parent 32224 — `cargo test -p skillmgr-server --lib -- cloud`\n- **worker2** (kill): PID 37872, parent 37870 — `cargo test -p skillmgr-server --lib`\nWorker2 respawned — CCB likely retried. Let me kill the new instance.\n清理完成。\n\n| 进程 | PID | 结果 |\n|------|-----|------|\n| worker2 cargo test (第一轮) | 37872 / parent 37870 | 已终止 |\n| worker2 cargo test (CCB 重试) | 40847 / parent 40845 | 已终止 |\n| worker1 cargo test `-- cloud` | 32226 / parent 32224 | **保留运行中** (1h28m) |\n\n仅剩 worker1 的 targeted cloud test，无 worker2 进程竞争锁。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_0c64212b8a0a",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 5,
+      "updated_at": "2026-07-05T10:49:29.471971Z"
+    },
+    "finished_at": "2026-07-05T10:49:29.471971Z",
+    "diagnostics": {}
+  },
+  "latest_reply_preview": "Identified:\n\n- **worker1** (keep): PID 32226, parent 32224 — `cargo test -p skillmgr-server --lib -- cloud`\n- **worker2** (kill): PID 37872, parent 37870 — `cargo test -p skillmgr-server --lib`\nWorker2 respawned — CCB likely retried. Let me...",
+  "updated_at": "2026-07-05T10:49:29.471971Z"
+}

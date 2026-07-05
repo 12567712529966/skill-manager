@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_db2b2f96be39",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "a58f2e1c12fd044a2b586c91b6172be651f10e81197745938a7d754e920148f9",
+    "last_reply_at": "2026-07-05T10:52:33.790595+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_db2b2f96be39.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 11,
+      "updated_at": "2026-07-05T10:52:33.790595+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "All 56 tests pass, formatting clean. Here's the summary of changes:\n\n**`require_token` middleware:**\n- 401 responses now include `WWW-Authenticate: Bearer` header\n- Only `/api/mode` is public; `/api/status` now requires auth in cloud mode\n- Empty token in cloud mode now fails closed (401) instead of silently allowing\n\n**New `reject_in_cloud` guards:**\n- `GET /api/settings/discover-targets` — blocked (reads local filesystem paths)\n- `GET /api/project?root=...` — blocked (reads arbitrary local directories)\n- Joining existing blocks: `PUT /api/settings`, `POST /api/sync`, `POST /api/adopt`\n\n**`GET /api/mode`** — already existed, returns `{\"mode\":\"local\"|\"cloud\"}`\n\n**4 new tests:**\n- `cloud_discover_targets_returns_403` — discover-targets blocked in cloud\n- `cloud_project_returns_403` — project report blocked in cloud  \n- `cloud_unauthorized_includes_www_authenticate_header` — verifies `WWW-Authenticate: Bearer` on 401\n- `cloud_empty_token_fail_closed_401` — empty token returns 401 (added by linter)",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_db2b2f96be39.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 11,
+      "updated_at": "2026-07-05T10:52:33.790595+00:00"
+    },
+    "finished_at": "2026-07-05T10:52:33.790595+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "All 56 tests pass, formatting clean. Here's the summary of changes:\n\n**`require_token` middleware:**\n- 401 responses now include `WWW-Authenticate: Bearer` header\n- Only `/api/mode` is public; `/api/status` now requires auth in cloud mode\n-...",
+  "updated_at": "2026-07-05T10:52:33.790595+00:00"
+}

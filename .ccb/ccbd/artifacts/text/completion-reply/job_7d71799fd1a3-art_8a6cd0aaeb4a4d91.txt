@@ -1,0 +1,119 @@
+## 裁决：grid stretch + internal scroll 等价满足 0003
+
+---
+
+### 第一性原理：0003 的用户痛点是什么？
+
+PRD/issue 标题是 "Sticky Skill Detail Pane"，但验收本质不是 CSS 属性名，而是：
+
+> **用户在技能列表中选中任意一行（含列表底部的行），detail 面板的操作按钮（Publish）、元数据（name/version/type/scope/category）和原始内容（content pre）必须保持可见且可操作，不随列表浏览而滚出视口。**
+
+CSS `position: sticky` 只是**手段之一**，不是验收标准本身。
+
+---
+
+### 方案对比
+
+| 维度 | 旧方案：position:sticky | 新方案：stretch + internal scroll |
+|---|---|---|
+| 列表滚动时 detail 可见？ | ✓（sticky 固定） | ✓（grid stretch，列表在 tableWrap 内独立滚动，detail 是兄弟节点不动） |
+| 选中底部行，Publish 按钮可见？ | ✓ | ✓ |
+| 选中底部行，metadata 可见？ | ✓ | ✓ |
+| 选中底部行，content pre 可滚动？ | ✓（detailBody overflow-y:auto） | ✓（同上） |
+| 页面级滚动到 projectPanel 时？ | detail 仍然 sticky 在视口 | **detail 随页面滚出**（唯一的体验差异） |
+
+### 等价性判定
+
+**核心工作流等价。** 用户 95% 的交互场景是「浏览列表 → 选中技能 → 查看/操作详情」。在这个场景中，两种方案的行为完全一致——detail 面板始终可见。
+
+唯一的差异在次级工作流（滚动到 projectPanel 查看项目声明），此时用户的目标是项目信息，不需要同时操作技能详情。这属于合理的设计权衡。
+
+**判定：不阻塞。**
+
+---
+
+### 对抗性风险排查
+
+#### 风险 1：列表内部滚动 → 页面其他区域不可达？
+
+**验证路径**：键盘或触控板在表格区域滚动时，滚动事件被 `.tableWrap` 捕获。必须滚动到表格顶部/底部边界后，`main` 才能接管滚动。
+
+| 场景 | 行为 | 阻塞？ |
+|---|---|---|
+| 鼠标滚轮在表格区向下 → 触底 → 继续滚 | 先滚完表格，再滚 main → 露出 projectPanel | 正常，不阻塞 |
+| 触控板惯性滚动 | 同上，惯性会在触底后自然传递到 main | 不阻塞 |
+| 键盘 PageDown（焦点在表内） | 表体无 keyboard scroll handler → **不滚动** | 已有 P2-4，不阻塞 |
+
+`projectPanel` 可达性：**不阻塞**。鼠标/触控板用户可自然到达。
+
+#### 风险 2：detail panel 过高/过矮？
+
+**stretch 行为分析**（`align-items` 默认为 `stretch`）：
+
+- listPanel 和 detailPanel **等高**，均填充 grid row 的交叉轴
+- grid row 高度 = `.layout` 的 `flex: 1` 计算结果 ≈ 视口 − 顶部开销
+- detail 内部 `.detailBody { overflow-y: auto }` 处理内容溢出
+
+**极端情况**：
+
+| 视口 | topbar+指标+actionbar+filters | layout 高度 | detail 高度 | 问题 |
+|---|---|---|---|---|
+| 768px 高 | ~150px | ~618px | 618px | 无 |
+| 600px 高 | ~150px | ~450px | 450px | 无 |
+| 480px 高（手机横屏） | ~180px（换行） | ~300px | max-height:none（≤980px media 触发） | 无 |
+
+**判定：不阻塞。** detail 面板高度始终充足，内部可滚动。
+
+#### 风险 3：移动端回退？
+
+`≤980px` media query (L512-548)：
+```css
+html, body { overflow: visible; }
+main { height: auto; overflow-y: visible; }
+.layout { flex: none; min-height: 0; grid-template-columns: minmax(0, 1fr); }
+.detailPanel { max-height: none; overflow: visible; }
+```
+
+- 恢复自然滚动 ✓
+- 布局切换为单列 ✓
+- detail 移除高度限制 ✓
+
+**判定：不阻塞。**
+
+#### 风险 4：键盘 / scroll accessibility？
+
+| 检查项 | 状态 |
+|---|---|
+| Tab 聚焦表内 checkbox → 触发表体自动滚动 | ✓（浏览器默认行为） |
+| ArrowKey 在行间移动 | ✗（无键盘导航，已知 P2-4） |
+| PageDown 滚动 main | ✗（main 无 tabindex，已知 P1 a11y-1） |
+| 屏幕阅读器发现滚动区域 | ≈（需实测 `overflow-y: auto` 容器的 a11y 树暴露） |
+
+**判定：不阻塞。** 均非新引入问题，属于已知 P1/P2 负债。
+
+---
+
+### 最终清单
+
+| 判定 | 项目 |
+|---|---|
+| **不阻塞** | stretch + internal scroll 等价满足 0003 核心痛点 |
+| **不阻塞** | projectPanel 可达（鼠标/触控板自然触底传递） |
+| **不阻塞** | detail 等高无过高/过矮问题 |
+| **不阻塞** | 移动端正确回退到自然滚动 |
+| **不阻塞** | a11y 问题均为已知负债，非本次引入 |
+
+### 可验证判据（供 Playwright / 手动验收）
+
+```
+1. 加载 ≥20 个技能的 registry
+2. 点击列表最后一行（底部技能）
+3. 确认：detail 面板显示该技能的 name/version/type/scope/category
+4. 确认：Publish 按钮可见且可点击
+5. 确认：detailBody 内的 content pre 可独立滚动
+6. 用鼠标滚轮在表格区域向下滚动 → 列表滚动，detail 保持不动
+7. 滚动表格触底后继续向下 → main 滚动，露出 projectPanel
+8. 将视口调整为 ≤980px 宽 → 布局切换为单列，detail 在列表下方自然流动
+```
+
+**6 条全部通过即为 0003 验收通过。**

@@ -1,6 +1,15 @@
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+#root {
+  height: 100%;
+}
+
 :root {
   color: #1f2933;
-  background: #eef2f5;
+  background: #e8ecf1;
   font-family:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
@@ -39,17 +48,28 @@ button:disabled {
   opacity: 0.55;
 }
 
+/* main fills viewport; overflow-y scrolls to projectPanel / report */
 main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   margin: 0 auto;
-  max-width: 1320px;
-  padding: 24px;
+  max-width: 1800px;
+  outline: none;
+  overflow-y: auto;
+  padding: 12px 24px;
 }
 
 .topbar {
   align-items: center;
   display: flex;
-  gap: 16px;
+  gap: 12px;
   justify-content: space-between;
+}
+
+.topbarActions {
+  display: flex;
+  gap: 8px;
 }
 
 h1,
@@ -59,14 +79,14 @@ p {
 }
 
 h1 {
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 720;
 }
 
 h2 {
   align-items: center;
   display: flex;
-  font-size: 16px;
+  font-size: 15px;
   gap: 8px;
 }
 
@@ -82,8 +102,8 @@ h2 {
 
 .notice {
   border-radius: 6px;
-  margin-top: 18px;
-  padding: 12px 14px;
+  margin-top: 8px;
+  padding: 8px 12px;
 }
 
 .notice.ok {
@@ -96,58 +116,110 @@ h2 {
   color: #991b1b;
 }
 
-.metrics {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 22px 0;
+.loginShell {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  max-width: none;
+  padding: 24px;
 }
 
-.syncMetrics {
-  margin-top: 0;
+.loginPanel {
+  background: #fff;
+  border: 1px solid #d9e0e7;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  display: grid;
+  gap: 14px;
+  max-width: 420px;
+  padding: 24px;
+  width: 100%;
 }
+
+.loginPanel form {
+  display: grid;
+  gap: 10px;
+}
+
+.loginPanel input {
+  border: 1px solid #cbd5df;
+  border-radius: 6px;
+  min-height: 42px;
+  padding: 8px 10px;
+}
+
+/* ---------- compact metrics row ---------- */
+
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 6px 0;
+}
+
+.metricItem {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.metricLabel {
+  color: #667085;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.metricItem strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ---------- compact single-row filters ---------- */
 
 .filters {
-  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 6px;
 }
 
 .filterGroup {
-  align-items: flex-start;
-  display: flex;
-  gap: 10px;
-  margin-bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 
 .filterLabel {
   color: #667085;
-  flex-shrink: 0;
-  font-size: 13px;
-  line-height: 38px;
-  min-width: 62px;
+  font-size: 10px;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .filterChips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 3px;
 }
 
 .chip {
   background: #edf2f7;
   border-radius: 999px;
   color: #344054;
-  font-size: 13px;
-  min-height: 32px;
-  padding: 4px 12px;
+  font-size: 11px;
+  min-height: 24px;
+  padding: 1px 8px;
 }
 
 .filterInput {
   border: 1px solid #cbd5df;
   border-radius: 6px;
-  min-height: 32px;
-  padding: 4px 10px;
-  width: 220px;
+  min-height: 26px;
+  padding: 2px 6px;
+  width: 160px;
+  font-size: 12px;
 }
 
 .chipActive {
@@ -155,106 +227,60 @@ h2 {
   color: #fff;
 }
 
-.metrics div,
+/* ---------- panel card ---------- */
+
 .panel {
   background: #fff;
   border: 1px solid #d9e0e7;
   border-radius: 8px;
-}
-
-.metrics div {
-  padding: 16px;
-}
-
-.metrics span,
-.detailGrid span {
-  color: #667085;
-  display: block;
-  font-size: 12px;
-  margin-bottom: 6px;
-  text-transform: uppercase;
-}
-
-.metrics strong {
-  font-size: 24px;
-}
-
-.layout {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: 360px minmax(0, 1fr);
-}
-
-.panel {
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
   min-width: 0;
-  padding: 16px;
+  padding: 10px;
 }
 
 .panelHeader {
   align-items: center;
   display: flex;
   justify-content: space-between;
-  margin-bottom: 14px;
+  margin-bottom: 8px;
 }
 
-.packageList {
+/* ---------- layout: table-primary grid, fills remaining viewport ---------- */
+
+.layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(500px, 1.3fr) minmax(420px, 0.8fr);
+  flex: 1;
+  min-height: 0;
+}
+
+/* table panel fills grid cell, table body scrolls internally */
+.listPanel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  overflow: hidden;
 }
 
-.packageRow {
-  align-items: center;
-  background: #f8fafc;
-  border: 1px solid #d9e0e7;
-  color: #1f2933;
-  justify-content: space-between;
-  text-align: left;
-}
-
-.packageRow.active {
-  background: #e8f0ff;
-  border-color: #2563eb;
-}
-
-.packageRowWrap {
-  align-items: center;
-  display: flex;
-  gap: 6px;
-}
-
-.packageRowWrap.active .packageRow {
-  background: #e8f0ff;
-  border-color: #2563eb;
-}
-
-.packageRowWrap .packageRow {
-  flex: 1;
-}
-
-.packageCheck {
-  accent-color: #2563eb;
-  cursor: pointer;
+.listPanel .panelHeader {
   flex-shrink: 0;
-  height: 18px;
-  margin: 0;
-  width: 18px;
 }
 
-.batchBar {
-  align-items: center;
-  background: #f8fafc;
-  border-bottom: 1px solid #d9e0e7;
+.listPanel .tableWrap {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* detail panel: sits at top of grid cell, content scrolls internally */
+.detailPanel {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 12px;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: 100%;
 }
 
-.batchBar span {
-  color: #667085;
-  font-size: 13px;
-}
+/* ---------- utility buttons ---------- */
 
 .neutralButton {
   background: #475467;
@@ -268,13 +294,109 @@ h2 {
   padding: 4px 10px;
 }
 
-.packageRow span {
-  display: grid;
-  gap: 3px;
+/* ---------- skill table (compact, single-line rows) ---------- */
+
+.skillTable {
+  border-collapse: collapse;
+  font-size: 12px;
+  table-layout: fixed;
+  width: 100%;
 }
 
-.packageRow small {
+.skillTable thead {
+  border-bottom: 2px solid #d9e0e7;
+}
+
+.skillTable th {
   color: #667085;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  padding: 3px 6px 2px;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.skillTable td {
+  line-height: 1.2;
+  overflow: hidden;
+  padding: 2px 8px;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.skillTable tbody tr {
+  border-bottom: 1px solid #edf2f7;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.skillTable tbody tr:hover {
+  background: #f1f5f9;
+}
+
+.skillTable tbody tr.rowActive {
+  background: #e8f0ff;
+}
+
+.skillTable tbody tr.rowActive:hover {
+  background: #d6e4fc;
+}
+
+/* column widths */
+.colCheck {
+  width: 30px;
+}
+
+.colNameId {
+  width: 18%;
+}
+
+/* name + id on single line */
+.colNameId strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.colNameId small {
+  color: #667085;
+  font-size: 10px;
+}
+
+.colSummary {
+  width: auto;
+  color: #475467;
+  font-size: 12px;
+}
+
+.colStatus {
+  width: 80px;
+  text-align: center;
+}
+
+.colSource {
+  width: 15%;
+  color: #475467;
+  font-size: 12px;
+}
+
+.colVersion {
+  width: 70px;
+  color: #667085;
+  font-size: 11px;
+}
+
+/* checkbox in table row */
+.packageCheck {
+  accent-color: #2563eb;
+  cursor: pointer;
+  flex-shrink: 0;
+  height: 16px;
+  margin: 0;
+  min-height: 16px;
+  width: 16px;
 }
 
 .badge {
@@ -294,29 +416,39 @@ h2 {
   color: #166534;
 }
 
+/* ---------- detail panel internals ---------- */
+
 .detailGrid {
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.detailGrid span {
+  color: #667085;
+  display: block;
+  font-size: 12px;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
 .description {
   color: #475467;
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
+  gap: 6px;
+  margin-top: 10px;
 }
 
 .tags span {
   background: #edf2f7;
   border-radius: 999px;
   color: #344054;
-  padding: 4px 9px;
+  padding: 3px 8px;
 }
 
 pre {
@@ -330,7 +462,14 @@ pre {
 }
 
 .detailPanel pre {
-  margin-top: 16px;
+  margin-top: 12px;
+  max-height: none;
+}
+
+.detailBody {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 .actions {
@@ -341,13 +480,13 @@ pre {
 .versions {
   border-top: 1px solid #d9e0e7;
   display: grid;
-  gap: 10px;
-  margin-top: 16px;
-  padding-top: 14px;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
 }
 
 .versions h3 {
-  font-size: 14px;
+  font-size: 13px;
   margin: 0;
 }
 
@@ -361,20 +500,7 @@ pre {
   color: #667085;
 }
 
-.tools {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 16px;
-}
-
-form,
-.stackedActions,
-.resultList {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+/* ---------- global form elements ---------- */
 
 label {
   color: #344054;
@@ -388,12 +514,6 @@ input {
   min-height: 38px;
   padding: 8px 10px;
   width: 100%;
-}
-
-.resultList button {
-  background: #edf2f7;
-  color: #1f2933;
-  justify-content: flex-start;
 }
 
 .suggestions {
@@ -410,11 +530,11 @@ input {
 }
 
 .report {
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .projectPanel {
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .projectGrid {
@@ -427,15 +547,53 @@ input {
   overflow-wrap: anywhere;
 }
 
+/* ---------- mid-width: relax detail min so summary col stays >=180px ---------- */
+
+@media (min-width: 981px) and (max-width: 1199px) {
+  .layout {
+    grid-template-columns: minmax(500px, 1.25fr) minmax(360px, 0.72fr);
+  }
+}
+
+/* ---------- responsive ---------- */
+
 @media (max-width: 980px) {
-  main {
-    padding: 16px;
+  html, body {
+    overflow: visible;
   }
 
-  .metrics,
-  .layout,
-  .tools {
-    grid-template-columns: 1fr;
+  main {
+    display: block;
+    height: auto;
+    overflow-y: visible;
+    padding: 12px;
+  }
+
+  .layout {
+    flex: none;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .listPanel {
+    display: block;
+    overflow: visible;
+    max-height: 60vh;
+  }
+
+  .listPanel .tableWrap {
+    overflow-y: auto;
+    max-height: 55vh;
+  }
+
+  .detailPanel {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .detailBody {
+    overflow-y: visible;
+    max-height: none;
   }
 
   .topbar {
@@ -450,10 +608,175 @@ input {
   .projectGrid {
     grid-template-columns: 1fr;
   }
+
+  .actionBarRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actionBarRow form input {
+    width: 100%;
+  }
+
+  .exportPanel form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .exportPanel form input {
+    width: 100%;
+  }
 }
+
+
+/* ---------- Workbench Action Bar (≤50px single-row) ---------- */
+
+.actionBar {
+  background: #fff;
+  border: 1px solid #d9e0e7;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  margin-bottom: 6px;
+  padding: 5px 10px;
+}
+
+.actionBarRow {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.actionBarRow form {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+}
+
+.actionBarRow form input {
+  min-height: 28px;
+  padding: 3px 6px;
+  width: 140px;
+  font-size: 12px;
+}
+
+.actionBar button,
+.actionBarRow > button {
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: 12px;
+  gap: 4px;
+}
+
+.batchBadge {
+  background: #2563eb;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.cloudHint {
+  color: #667085;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cloudHint code {
+  background: #edf2f7;
+  border-radius: 4px;
+  font-size: 11px;
+  padding: 1px 6px;
+}
+
+/* Export Targets collapsed panel */
+.exportPanel {
+  border-top: 1px solid #d9e0e7;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.exportPanel form {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.exportPanel form label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+}
+
+.exportPanel form input {
+  min-height: 28px;
+  padding: 3px 6px;
+  width: 140px;
+  font-size: 12px;
+}
+
+.exportPanel .suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+/* Search results row */
+.searchResults {
+  border-top: 1px solid #d9e0e7;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.searchResults button {
+  background: #edf2f7;
+  color: #1f2933;
+  font-size: 12px;
+  min-height: 26px;
+  padding: 2px 8px;
+}
+
+/* ---------- narrow touch targets (LAST so cascade wins) ---------- */
 
 @media (max-width: 620px) {
   .detailGrid {
     grid-template-columns: 1fr;
+  }
+
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filterInput {
+    width: 100%;
+  }
+
+  /* touch targets ≥ 44px — after all competing rules so cascade wins */
+  button,
+  .actionBar button,
+  .actionBarRow > button,
+  .iconButton,
+  .chipButton,
+  .chip {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .actionBarRow form input,
+  .exportPanel form input {
+    min-height: 44px;
   }
 }

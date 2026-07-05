@@ -1,0 +1,161 @@
+## 最终验收清单：P0/P1 分级
+
+---
+
+### P0 — 本次必须修（阻塞合并）
+
+#### P0-1. `publish_package` 无事务：UPDATE 成功但 INSERT version 失败
+
+**来源：** 数据一致性审查 F2
+**位置：** `crates/skillmgr-core/src/lib.rs:532-556`
+**症状：** `UPDATE packages SET status='published'` (L534) 成功后，若 `insert_published_version` (L556) 失败（如磁盘满、DB 锁），DB 中 `status='published'` 但 `package_versions` 缺少对应行。
+**失败判据：**
+```
+SELECT p.id, p.status FROM packages p
+LEFT JOIN package_versions pv ON p.id = pv.package_id
+WHERE p.status = 'published' AND pv.package_id IS NULL;
+```
+返回行数 > 0 即为失败。
+
+**修复方向：** 将 L534 的 UPDATE 和 `insert_published_version` 包在同一个 SQLite 事务中。
+
+---
+
+#### P0-2. 孤儿快照：进程崩溃后快照目录残留，阻塞重试安装
+
+**来源：** 数据一致性审查 B2/B3
+**位置：** `crates/skillmgr-core/src/install.rs:144-148` (单包)、`:252-257` (批量兼容导入)
+**症状：** 快照目录 `packages/<id>/<version>/` 写入后、`create_package` 完成前发生崩溃。重启后快照目录仍存在，但 DB 中无对应行。重试安装被快照路径检查 (L145/L252) 拦截，返回 `DuplicateId`，即使 DB 中该 ID 不存在。
+**失败判据：**
+```bash
+# 检查磁盘上有快照目录但 DB 中无对应行
+for dir in <data_dir>/packages/*/; do
+  id=$(basename "$dir")
+  result=$(sqlite3 <data_dir>/registry.sqlite "SELECT id FROM packages WHERE id='$id'")
+  if [ -z "$result" ]; then echo "ORPHAN: $dir"; fi
+done
+```
+输出非空即为失败。
+
+**修复方向：** 方案 A — 在 `install_package` 和 `import_skills_dir` 的快照存在检查中，额外查询 DB 确认该 ID 是否真正存在，若快照存在但 DB 无记录则清理孤儿快照后继续。方案 B — 调换顺序，先 `create_package` 成功后再写快照，失败时不产生孤儿。
+
+---
+
+#### P0-3. `rollback` 后 DB 与快照目录版本不一致
+
+**来源：** 数据一致性审查 D3
+**位置：** `crates/skillmgr-core/src/lib.rs:321-409`
+**症状：** rollback 将 DB 行恢复到 `package_versions` 快照中保存的 version/content，但不更新文件系统上的快照目录 `packages/<id>/<version>/`。快照目录名和内容仍保留旧版本。
+**失败判据：**
+1. Install 包 A（version=1.0.0），publish
+2. 手动修改包并 publish（version=2.0.0）
+3. Rollback 到 1.0.0
+4. 检查：DB 中 `version=1.0.0`，但快照目录可能是 `packages/A/2.0.0/` 或包含 2.0.0 的内容
+5. DB version 字段与文件系统快照路径不匹配即为失败
+
+**修复方向：** rollback 时同步更新快照目录（写入对应版本的 `content.md` + `skill.toml`），或将快照目录名改为与 version 无关的方案。
+
+---
+
+#### P0-4. `create_package` SELECT-then-INSERT 无事务（TOCTOU）
+
+**来源：** 数据一致性审查 F1
+**位置：** `crates/skillmgr-core/src/lib.rs:217-259`
+**症状：** SELECT 检查重复 (L217-224) 与 INSERT (L240-258) 之间存在窗口。`max_connections(1)` 降低了同进程并发风险，但 `publish_package` 创建的 `pool2` 打破了这个约束。两个并发请求可能同时通过 SELECT 检查，第二个 INSERT 触发 SQLite UNIQUE constraint violation（SQLite 层最终兜底，不会静默覆盖，但会返回 500 错误而非语义化的 DuplicateId）。
+**失败判据：**
+可构造：用两个并发 `POST /api/install`（同一 source）同时请求，至少一个应返回 409 DuplicateId。如果任何一个返回 500 "UNIQUE constraint failed"，即为 TOCTOU 窗口被命中。
+**复现脚本思路：**
+```bash
+# 并发发送两个相同 install 请求
+curl -s -X POST http://127.0.0.1:8080/api/install \
+  -H 'Content-Type: application/json' \
+  -d '{"source":"/same/package/path"}' &
+curl -s -X POST http://127.0.0.1:8080/api/install \
+  -H 'Content-Type: application/json' \
+  -d '{"source":"/same/package/path"}' &
+wait
+```
+期望：一个 200，一个 409。实际若出现 500 且包含 "UNIQUE constraint failed" 则为失败。
+
+**修复方向：** 将 SELECT + INSERT 包装在 `BEGIN IMMEDIATE` 事务中。
+
+---
+
+### P1 — 本次建议修，或作为 fast-follow issue
+
+#### P1-1. 详情面板 field 值和 description 缺乏溢出保护
+
+**来源：** 前端审查 T2/T4
+**位置：** `web/src/styles.css` — `.detailGrid strong` 和 `.description`
+**症状：** 超长无空格字符串（长 URL、文件路径、base64 内容）突破详情面板边界，遮挡相邻内容。
+**失败判据：**
+1. 创建一个 `compatibility` 字段为 200+ 字符无空格字符串的包
+2. 在详情面板中观察该字段是否溢出网格单元格边界
+3. 将 `description` 设为 300+ 字符无空格字符串，观察是否溢出面板
+**修复方向：** 给 `.detailGrid strong` 和 `.description` 添加 `overflow-wrap: anywhere; word-break: break-word;`
+
+---
+
+#### P1-2. `selected` 在包被外部删除后静默切换到列表第一项
+
+**来源：** 前端审查 S1
+**位置：** `web/src/main.tsx:126-129`
+**症状：** `selectedId` 指向的包被 CLI 或其他进程删除后，点击 Refresh → `packages.find()` 返回 undefined → 回退到 `packages[0]`。详情面板内容突变，用户可能未察觉选中项已改变。
+**失败判据：**
+1. 打开 Web UI，选中包 B（列表中有 A、B、C）
+2. 用 CLI 或其他方式删除包 B
+3. 在 UI 中点击 Refresh
+4. 确认：若详情面板自动切换到包 A 且无任何提示，即为失败
+**修复方向：** 回退到 `packages[0]` 时检查 `found === undefined && selectedId !== ""`，清空 `selectedId` 并显示提示，而非静默切换。
+
+---
+
+#### P1-3. Save Targets 无输入校验，可静默清除配置
+
+**来源：** 前端审查 D1
+**位置：** `web/src/main.tsx:646`
+**症状：** Save Targets 按钮无输入验证，清空两个字段点击保存，后端将 targets 都置为 null，用户之前配置的导出目标被静默清除。
+**失败判据：**
+1. 配置 codex 和 claude 路径
+2. 清空两个输入框
+3. 点击 Save Targets
+4. 刷新页面 — 若 targets 被清空且无确认提示，即为失败
+**修复方向：** 两个输入均为空时禁用 Save 按钮；或添加确认对话框。
+
+---
+
+#### P1-4. `adopt_skills` manifest 写入失败导致 manifest 缺失条目
+
+**来源：** 数据一致性审查 B5
+**位置：** `crates/skillmgr-core/src/adopt.rs:189-209`
+**症状：** `create_package` 成功（DB 已有记录），但 `write_manifest` 失败（如磁盘满）。manifest 中缺少这些包的条目，后续 sync 不会管理这些文件。
+**失败判据：**
+1. 在磁盘空间紧张的条件下执行 `adopt`
+2. 检查：`SELECT count(*) FROM packages WHERE category='adopted'` 数量 > `sync-manifest.json` 中 entries 数量
+**修复方向：** 在循环内每次 `create_package` 成功后立即 `write_manifest`，或整个 adopt 操作包裹在事务中。
+
+---
+
+#### P1-5. Notice 提示缺少 `role="alert"`
+
+**来源：** 前端审查 A2
+**位置：** `web/src/main.tsx:374`
+**症状：** 屏幕阅读器不会自动播报操作成功/失败的提示消息。
+**失败判据：** 用 VoiceOver 或其他屏幕阅读器操作 UI，触发一个操作后确认提示消息是否被自动朗读。
+**修复方向：** `<div className="notice" role="alert">`
+
+---
+
+### 可后续 issue 处理（P2）
+
+| # | 项目 | 简述 |
+|---|------|------|
+| P2-1 | pool2 绕过单连接限制 | `publish_package` L543 创建第二连接池，取消 `max_connections(1)` 的并发隔离效果 |
+| P2-2 | 前端类型缺失 `upstream` | 用户在 Web UI 看不到包的安装来源（GitHub URL、commit hash） |
+| P2-3 | busy 期间无加载指示器 | 操作进行中只有按钮变灰，无 spinner 或进度文字 |
+| P2-4 | 包列表无键盘导航 | 仅 Tab 可达，不支持 ArrowKey 在列表项间移动 |
+| P2-5 | checkbox 触摸目标 18px | 远小于 WCAG 44px 建议，移动端难以点击 |
+| P2-6 | Web UI 无实时更新 | 外部 registry 变更需要手动 Refresh 才可见 |
+| P2-7 | ID 无 canonicalization | `code-review` vs `code_review` 被视为不同 ID，可能造成用户的意外重复 |
+| P2-8 | `lastReport` 持久残留 | 上次操作 JSON 结果始终显示在页面底部，无法清除 |
+| P2-9 | 搜索结果不联动主列表 | 点击搜索结果若该包被 filter 过滤，详情可能回退到其他包 |

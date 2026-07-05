@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "worker2-coder",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_db2b2f96be39",
+  "status": "completed",
+  "reply": "All 56 tests pass, formatting clean. Here's the summary of changes:\n\n**`require_token` middleware:**\n- 401 responses now include `WWW-Authenticate: Bearer` header\n- Only `/api/mode` is public; `/api/status` now requires auth in cloud mode\n- Empty token in cloud mode now fails closed (401) instead of silently allowing\n\n**New `reject_in_cloud` guards:**\n- `GET /api/settings/discover-targets` — blocked (reads local filesystem paths)\n- `GET /api/project?root=...` — blocked (reads arbitrary local directories)\n- Joining existing blocks: `PUT /api/settings`, `POST /api/sync`, `POST /api/adopt`\n\n**`GET /api/mode`** — already existed, returns `{\"mode\":\"local\"|\"cloud\"}`\n\n**4 new tests:**\n- `cloud_discover_targets_returns_403` — discover-targets blocked in cloud\n- `cloud_project_returns_403` — project report blocked in cloud  \n- `cloud_unauthorized_includes_www_authenticate_header` — verifies `WWW-Authenticate: Bearer` on 401\n- `cloud_empty_token_fail_closed_401` — empty token returns 401 (added by linter)",
+  "session_id": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/57bd5f71-62b6-4d7c-a89d-7c70053fd213.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T10:52:33.790595+00:00"
+}

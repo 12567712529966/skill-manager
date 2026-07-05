@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_38f88cf9a898",
+  "agent_name": "worker5-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "ce9c1b834c11332cb269b19f7a41beb14c55f76375d056e839542be444fc02bf",
+    "last_reply_at": "2026-07-05T05:56:41.290418+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-runtime/claude/completion/events/job_38f88cf9a898.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T05:56:41.290418+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "```\n## 轻量回归：5/5 PASS\n\n| # | 检查项 | 结果 | 证据 |\n|---|--------|------|------|\n| 1 | `npm run build` | **PASS** | tsc + vite build 1.19s，JS 产出 164.83 kB（hash 已变，代码有改动） |\n| 2 | CSS `.packageCheck min-height: 16px` | **PASS** | `styles.css` 721 行，`min-height: 16px` 存在 |\n| 3 | CSS `.chip` 在 620px 媒体查询 | **PASS** | 2 处 `.chip {`（基础 + 媒体查询），媒体查询在文件末尾（721 行结尾） |\n| 4 | `batchPublish` 有 `finally { setBusy(false) }` | **PASS** | L481 `} finally {`，L439 `setBusy(false)` |\n| 5 | `batchMarkDraft` 有 `finally { setBusy(false) }` | **PASS** | L524 `} finally {`，L525 `setBusy(false)` |\n| 6 | `refresh()` 失败 → `setNotice(error)` | **PASS** | 两个函数均有 `catch (refreshError)` 分支，设置 `kind: \"error\"` 并提供部分成功/完全失败的差异化消息 |\n\n**修复质量确认**：\n- 两个函数结构一致：`setBusy(true)` → `try { ... await refresh(); setNotice(ok) } catch(refreshError) { setNotice(error) } finally { setBusy(false) }`\n- `refresh()` 失败时：selections 已清除（`setSelectedIds` 在 try 外、refresh 前），notice 区分 3 种场景（全成功/部分成功/全失败）\n- 单条 publish/mark-draft 的 try/catch 与外层 refresh 的 try/catch 正确嵌套，不互相干扰\n\n**CSS gate 无回退**，layout 验收不受影响。无回归。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-runtime/claude/completion/events/job_38f88cf9a898.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T05:56:41.290418+00:00"
+    },
+    "finished_at": "2026-07-05T05:56:41.290418+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "```\n## 轻量回归：5/5 PASS\n\n| # | 检查项 | 结果 | 证据 |\n|---|--------|------|------|\n| 1 | `npm run build` | **PASS** | tsc + vite build 1.19s，JS 产出 164.83 kB（hash 已变，代码有改动） |\n| 2 | CSS `.packageCheck min-height: 16px` | **PASS** | `styles.css` 721 行，`...",
+  "updated_at": "2026-07-05T05:56:41.290418+00:00"
+}

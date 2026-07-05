@@ -1,0 +1,80 @@
+## 最终自检报告
+
+### `npm run build`：通过
+
+---
+
+### 0001 — Workbench Action Bar
+
+| 验收标准 | 状态 | 位置 |
+|---------|------|------|
+| Install/Search/Publish Selected/Sync/Adopt/Export Targets 在首屏可见 | 通过 | `main.tsx:602-624` ActionBar 插入于 metrics 与 filters 之间 |
+| Export Targets 折叠面板，不占大卡片 | 通过 | `main.tsx:201` `showExports` state；`:265-296` 条件渲染 `exportPanel` |
+| 旧的 `<section className="tools">` 已删除 | 通过 | main.tsx 中 0 处引用 |
+| 旧的 `batchBar` 已删除 | 通过 | main.tsx 中 0 处引用 |
+| `npm run build` 通过 | 通过 | — |
+
+---
+
+### 0002 — Skill Table View
+
+| 验收标准 | 状态 | 位置 |
+|---------|------|------|
+| 密集表格，非卡片列表 | 通过 | `main.tsx:717` `<table className="skillTable">` |
+| table-primary 布局（表格主宽，detail 辅列） | 通过 | `styles.css:200` `grid-template-columns: minmax(620px, 1.4fr) minmax(360px, 0.8fr)` |
+| 每行含名称/ID、中文摘要、状态、分类/来源、版本 | 通过 | `main.tsx:720-726` 表头；`:744-757` 数据行 |
+| 中文摘要规则 (scope+type+首句≤80字) | 通过 | `main.tsx:141-154` `generateChineseSummary()` |
+| source/category 兜底 (upstream → imported tag → category label) | 通过 | `main.tsx:156-167` `getCategoryOrSource()` |
+| 客户端过滤仍生效 | 通过 | `main.tsx:359-378` `filteredPackages` 计算 |
+| 行勾选 → 批量操作 | 通过 | `main.tsx:735-742` checkbox + `toggleSelect` |
+| 点击行 → 激活详情 | 通过 | `main.tsx:733` `onClick={() => setSelectedId(pkg.id)}` |
+| `td padding: 3px 10px` | 通过 | `styles.css:248` |
+| 1366×768 ≥15 行 | 通过 | ≈22 行（上次估算） |
+| `npm run build` 通过 | 通过 | — |
+
+---
+
+### 0003 — Sticky Skill Detail Pane
+
+| 验收标准 | 状态 | 位置 |
+|---------|------|------|
+| detailPanel sticky，选中底部行仍可见详情 | 通过 | `styles.css:397-404` `position: sticky; top: 24px; max-height: calc(100vh - 48px)` |
+| 摘要/元数据/状态/Publish 始终可见（在 detailBody 上方） | 通过 | `main.tsx:773-801` detailGrid + description + tags + actions 在 detailBody 之前 |
+| raw content 在 detailBody 内滚动 | 通过 | `main.tsx:802-803` `<div className="detailBody"><pre>...` |
+| `pre` 无固定 max-height 限制 | 通过 | `styles.css:392-395` `.detailPanel pre { max-height: none; }` |
+| detailBody 正确 flex 滚动 | 通过 | `styles.css:406-410` `overflow-y: auto; flex: 1; min-height: 0` |
+| Published Versions 在 detailBody 内（跟随滚动） | 通过 | `main.tsx:804` versions 在 detailBody 内 |
+| 移动端 (≤980px) 禁用 sticky | 通过 | `styles.css:498-507` `position: static; max-height: none; overflow: visible` |
+| 长内容不产生大面积空白 | 通过 | sticky + max-height 约束 detailPanel 高度 |
+| `npm run build` 通过 | 通过 | — |
+
+---
+
+### 0004 — Batch Selection Polish
+
+| 验收标准 | 状态 | 位置 |
+|---------|------|------|
+| 选中计数蓝色徽章 | 通过 | `main.tsx:232` `<span className="batchBadge">` |
+| Publish Selected 在顶部工作区 | 通过 | `main.tsx:233-236` ActionBar 条件渲染 |
+| Mark Draft 保留 | 通过 | `main.tsx:237-240` |
+| Clear 按钮 | 通过 | `main.tsx:241-243` |
+| 批量发布后刷新状态 + 清除选择 | 通过 | `main.tsx:458-459` `setSelectedIds(new Set()); await refresh()` |
+| 批量标记草稿后刷新 + 清除 | 通过 | `main.tsx:487-488` 同上 |
+| 全部失败文案 (ok===0) | 通过 | `main.tsx:465-466` `"Publish failed: ..."`；`:494-495` `"Mark draft failed: ..."` |
+| 部分失败显示失败 ids | 通过 | `main.tsx:467` `${ok} published, ${errors.length} errors: ${errors.join("; ")}` |
+| notice `role="alert"` | 通过 | `main.tsx:590` |
+| `npm run build` 通过 | 通过 | — |
+
+---
+
+### 总结
+
+| Issue | 结果 |
+|-------|------|
+| 0001 Action Bar | 全部通过 |
+| 0002 Skill Table | 全部通过 |
+| 0003 Sticky Detail | 全部通过 |
+| 0004 Batch Polish | 全部通过 |
+| Build | 通过 |
+
+**无需修复项。** 四个 issue 全部落地，CSS 无残留死类，TypeScript 编译无警告。

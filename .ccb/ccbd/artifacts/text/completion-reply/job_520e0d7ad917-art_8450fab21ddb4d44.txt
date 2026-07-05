@@ -1,0 +1,104 @@
+## 集成建议: 0004 Batch Selection + 0001 Action Bar + 0002 Table View
+
+### 1. batch bar 是否保留
+
+**建议: 溶解，不保留独立 batchBar。**
+
+0001 要求 Publish Selected 进入顶部 Action Bar，而 batchBar 的四个元素天然属于 workflow actions。将整个条件块移入 Action Bar：
+
+- 当 `selectedIds.size === 0` 时，Action Bar 只显示 Install / Search / Sync / Adopt / Export Targets
+- 当 `selectedIds.size > 0` 时，同一 Action Bar 中**追加**显示 selected count + Publish Selected + Mark Draft Selected + Clear
+
+不保留两处按钮，避免用户困惑"哪个才是对的"。业务逻辑函数 `batchPublish` / `batchMarkDraft` / `toggleSelect` 无需改动。
+
+### 2. selected count 放哪里
+
+**建议: Action Bar 内、batch 按钮组的最左侧。**
+
+```
+[Install] [Search...] [Sync] [Adopt] [Export ▼]  |  [3 selected] [Publish Selected] [Mark Draft Selected] [Clear]
+```
+
+用分隔线或间距将全局操作和 batch 操作分开。selected count 用稍醒目的样式（bold 或 accent color），让用户一眼知道当前选中状态。具体布局交给实现时调整。
+
+### 3. hidden selected 风险是否进入当前实现
+
+**建议: 不进入 0004 范围，在 0002 表格实现时加视觉提示作为缓解。**
+
+理由：
+- 三条 issue 的 AC 均未提及此行为
+- 当前行为（选择 = 意图，过滤器不影响操作目标）本身是正确的语义
+- 风险在于用户**忘记**自己选了被过滤掉的行，而非逻辑错误
+
+缓解方案：在 0002 表格实现时，如果检测到 `selectedIds` 中有不可见行，在 selected count 旁展示提示：
+
+```
+5 selected (2 filtered)  [Publish Selected] ...
+```
+
+这是纯展示层改动，不影响 batch 操作逻辑。是否要"仅操作可见选中项"属于产品决策，应另开 issue 讨论。
+
+### 4. ok===0 文案是否建议纳入
+
+**建议: 纳入 0004 实现，作为本次 polish 的一部分。**
+
+改动量极小，每处 3 行。当前 `"0 published, N errors: ..."` 在全部失败时读起来别扭——用户会想"0 个成功有什么好说的"。
+
+建议改为三路分支：
+
+| 场景 | 文案 |
+|------|------|
+| 全部成功 | `3 published.` (不变) |
+| 部分成功 | `3 published, 2 errors: a: timeout; b: not found` (不变) |
+| 全部失败 | `Batch publish failed: a: timeout; b: not found` (新增) |
+
+对应代码（以 `batchPublish` 为例，L248-254）：
+
+```tsx
+setNotice({
+  kind: errors.length === 0 ? "ok" : "error",
+  text: errors.length === 0
+    ? `${ok} published.`
+    : ok === 0
+      ? `Batch publish failed: ${errors.join("; ")}`
+      : `${ok} published, ${errors.length} errors: ${errors.join("; ")}`
+});
+```
+
+`batchMarkDraft` 同理。低风险、高可读性收益。
+
+### 5. 整体集成架构图
+
+```
+┌──────────────────────────────────────────────────┐
+│ Top Bar:  metrics (initialized, packages, etc.)   │
+├──────────────────────────────────────────────────┤
+│ Action Bar:                                       │
+│  [Install] [Search] [Sync] [Adopt] [Export ▼]    │
+│  ── 仅当 selectedIds.size > 0 ──                  │
+│  [3 selected] [Publish Selected] [Mark Draft]    │
+│  [Clear]                                          │
+├──────────────────────────────────────────────────┤
+│ Filters:  status | name | category | tag          │
+├──────────────────────────────────────────────────┤
+│ Table View (0002):  ≥15 rows, dense layout        │
+│  ☑ | name/id | summary | status | cat | version   │
+├──────────────────────────────────────────────────┤
+│ Detail Panel (右侧或底部)                          │
+├──────────────────────────────────────────────────┤
+│ notice: 成功/失败反馈                              │
+└──────────────────────────────────────────────────┘
+```
+
+底部 tools 区的 Install / Search / Export Targets / Sync 卡片在 0001 实施后应移除或折叠，避免内容重复。
+
+### 总结
+
+| 决策 | 结论 |
+|------|------|
+| batchBar 保留? | 不保留，溶解入 Action Bar |
+| selected count 位置 | Action Bar 内 batch 按钮组左侧 |
+| hidden selected 风险 | 不进入 0004，0002 加视觉提示即可 |
+| ok===0 文案 | 建议纳入，3 行改动 |
+
+**无需新增 API、无需改 Rust 端。** 0004 的业务逻辑已完备，集成只涉及 JSX 布局重组。

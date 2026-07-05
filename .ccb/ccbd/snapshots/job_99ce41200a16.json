@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_99ce41200a16",
+  "agent_name": "reviewer2-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "3978f1734beafe84875e5aea4f6e7afe23f8096cf54d2d7171fc2e562cd4da3e",
+    "last_reply_at": "2026-07-05T10:23:12.777029+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_99ce41200a16.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T10:23:12.777029+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_99ce41200a16 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_99ce41200a16-art_8c05c8ac24db47a5.txt\nBytes: 8586\nSHA256: 16357731b6989a347460eb7fb876a309c4c266ae942d43fb87a39a4f0fd06e73\n\nPreview:\n现在我有了完整的图景——代码已部分实现。以下是基于实际代码的审查。\n\n---\n\n## 安全与测试审查：Cloud Authoritative Registry Pull\n\n**实施状态：** 服务端云模式在 `skillmgr-server/src/lib.rs` 中部分实现。客户端 Cloud Pull（CLI 命令、Pull Manifest、Pull Report、Client Adapter）尚未在 `skillmgr-cli` 或 `skillmgr-core` 中存在。\n\n---\n\n### P0 风险（阻塞合并）\n\n#### P0-1. Token 比较非恒定时间 → 时序旁路\n\n**位置：** `crates/skillmgr-server/src/lib.rs:190`\n```rust\nif bearer != expected {\n```\n\n`&str` 的 `!=` 在第一个不匹配字节处提前返回。攻击者可通过测量响应时间逐字节推断 token。单 token 模式下利用难度较高（需本地网络+大量样本），但这是安全基础卫生问题。\n\n**修复：** 使用恒定时间比较（`subtle` crate 或手动实现）。\n\n**负面测试：** 使用 `perf` / 火焰图测量不同 prefix 匹配程度的认证请求响应时间差异。\n\n---\n\n#### P0-2. Token 为空时 fail-open → 云模式无保护\n\n**位置：** `crates/skillmgr-server/src/lib.rs:176-180`\n```rust\nlet Some(expected) = token.as_ref().filter(|t| !t.is_empty()) else {\n    return next.run(req).await;  // ← 放行所有请求!\n};\n```\n\n若部署时忘记设置 `SKILLMGR_TOKEN` 环境变量（或设为空字符串），云模式下所有 `/api/*` 无认证直接放行。这是灾难性配置错误——silent failure, no warning。\n\n**修复：** 云模式下 token 为 None/empty 时应返回 500 或直接 `panic!`（拒绝启动），而非静默放行。\n\n**负面测试：**\n```bash\n# 以 cloud mode 启动但不设置 token\nunset SKILLMGR_TOKEN\ncargo run -p skillmgr-cli -- serve --mode cloud &\n# 无 token 请求应被拒绝\ncurl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:8080/api/status\n# 期望 401 或 500\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_99ce41200a16.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T10:23:12.777029+00:00"
+    },
+    "finished_at": "2026-07-05T10:23:12.777029+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_8c05c8ac24db47a5",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_99ce41200a16-art_8c05c8ac24db47a5.txt",
+        "bytes": 8586,
+        "sha256": "16357731b6989a347460eb7fb876a309c4c266ae942d43fb87a39a4f0fd06e73",
+        "encoding": "utf-8",
+        "preview": "现在我有了完整的图景——代码已部分实现。以下是基于实际代码的审查。\n\n---\n\n## 安全与测试审查：Cloud Authoritative Registry Pull\n\n**实施状态：** 服务端云模式在 `skillmgr-server/src/lib.rs` 中部分实现。客户端 Cloud Pull（CLI 命令、Pull Manifest、Pull Report、Client Adapter）尚未在 `skillmgr-cli` 或 `skillmgr-core` 中存在。\n\n---\n\n### P0 风险（阻塞合并）\n\n#### P0-1. Token 比较非恒定时间 → 时序旁路\n\n**位置：** `crates/skillmgr-server/src/lib.rs:190`\n```rust\nif bearer != expected {\n```\n\n`&str` 的 `!=` 在第一个不匹配字节处提前返回。攻击者可通过测量响应时间逐字节推断 token。单 token 模式下利用难度较高（需本地网络+大量样本），但这是安全基础卫生问题。\n\n**修复：** 使用恒定时间比较（`subtle` crate 或手动实现）。\n\n**负面测试：** 使用 `perf` / 火焰图测量不同 prefix 匹配程度的认证请求响应时间差异。\n\n---\n\n#### P0-2. Token 为空时 fail-open → 云模式无保护\n\n**位置：** `crates/skillmgr-server/src/lib.rs:176-180`\n```rust\nlet Some(expected) = token.as_ref().filter(|t| !t.is_empty()) else {\n    return next.run(req).await;  // ← 放行所有请求!\n};\n```\n\n若部署时忘记设置 `SKILLMGR_TOKEN` 环境变量（或设为空字符串），云模式下所有 `/api/*` 无认证直接放行。这是灾难性配置错误——silent failure, no warning。\n\n**修复：** 云模式下 token 为 None/empty 时应返回 500 或直接 `panic!`（拒绝启动），而非静默放行。\n\n**负面测试：**\n```bash\n# 以 cloud mode 启动但不设置 token\nunset SKILLMGR_TOKEN\ncargo run -p skillmgr-cli -- serve --mode cloud &\n# 无 token 请求应被拒绝\ncurl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:8080/api/status\n# 期望 401 或 500\n...[truncated]",
+        "created_at": "2026-07-05T10:23:12.777029+00:00",
+        "expires_at": "2026-07-06T10:23:12.777029Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_99ce41200a16 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_99ce41200a16-art_8c05c8ac24db47a5.txt\nByte...",
+  "updated_at": "2026-07-05T10:23:12.777029+00:00"
+}

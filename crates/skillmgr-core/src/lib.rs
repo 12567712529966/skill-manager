@@ -13,6 +13,7 @@ use sqlx::{
 };
 
 mod adopt;
+mod cloud_pull;
 mod install;
 mod model;
 mod project;
@@ -20,6 +21,7 @@ mod settings;
 mod sync;
 mod validate;
 pub use adopt::*;
+pub use cloud_pull::*;
 pub use install::*;
 pub use model::*;
 pub use project::*;

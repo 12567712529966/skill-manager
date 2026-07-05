@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_6a0b4278334e",
+  "agent_name": "worker1-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "b10a556bba548ab2c7c6b1caae2e6ed3ade44bb48e0c0279d1ef46c98880187e",
+    "last_reply_at": "2026-07-05T04:26:17.493933+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_6a0b4278334e.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:26:17.493933+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_6a0b4278334e is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_6a0b4278334e-art_70dea127656a4027.txt\nBytes: 4168\nSHA256: fd16547cdb8a5755091b81ee4f4b1aed84fa263f49c24f6c3e3207d313e730cb\n\nPreview:\n## 最终自检报告\n\n### `npm run build`：通过\n\n---\n\n### 0001 — Workbench Action Bar\n\n| 验收标准 | 状态 | 位置 |\n|---------|------|------|\n| Install/Search/Publish Selected/Sync/Adopt/Export Targets 在首屏可见 | 通过 | `main.tsx:602-624` ActionBar 插入于 metrics 与 filters 之间 |\n| Export Targets 折叠面板，不占大卡片 | 通过 | `main.tsx:201` `showExports` state；`:265-296` 条件渲染 `exportPanel` |\n| 旧的 `<section className=\"tools\">` 已删除 | 通过 | main.tsx 中 0 处引用 |\n| 旧的 `batchBar` 已删除 | 通过 | main.tsx 中 0 处引用 |\n| `npm run build` 通过 | 通过 | — |\n\n---\n\n### 0002 — Skill Table View\n\n| 验收标准 | 状态 | 位置 |\n|---------|------|------|\n| 密集表格，非卡片列表 | 通过 | `main.tsx:717` `<table className=\"skillTable\">` |\n| table-primary 布局（表格主宽，detail 辅列） | 通过 | `styles.css:200` `grid-template-columns: minmax(620px, 1.4fr) minmax(360px, 0.8fr)` |\n| 每行含名称/ID、中文摘要、状态、分类/来源、版本 | 通过 | `main.tsx:720-726` 表头；`:744-757` 数据行 |\n| 中文摘要规则 (scope+type+首句≤80字) | 通过 | `main.tsx:141-154` `generateChineseSummary()` |\n| source/category 兜底 (upstream → imported tag → category label) | 通过 | `main.tsx:156-167` `getCategoryOrSource()` |\n| 客户端过滤仍生效 | 通过 | `main.tsx:359-378` `filteredPackages` 计算 |\n| 行勾选 → 批量操作 | 通过 | `main.tsx:735-742` checkbox + `toggleSelect` |\n| 点击行 → 激活详情 | 通过 | `main.ts\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_6a0b4278334e.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:26:17.493933+00:00"
+    },
+    "finished_at": "2026-07-05T04:26:17.493933+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_70dea127656a4027",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_6a0b4278334e-art_70dea127656a4027.txt",
+        "bytes": 4168,
+        "sha256": "fd16547cdb8a5755091b81ee4f4b1aed84fa263f49c24f6c3e3207d313e730cb",
+        "encoding": "utf-8",
+        "preview": "## 最终自检报告\n\n### `npm run build`：通过\n\n---\n\n### 0001 — Workbench Action Bar\n\n| 验收标准 | 状态 | 位置 |\n|---------|------|------|\n| Install/Search/Publish Selected/Sync/Adopt/Export Targets 在首屏可见 | 通过 | `main.tsx:602-624` ActionBar 插入于 metrics 与 filters 之间 |\n| Export Targets 折叠面板，不占大卡片 | 通过 | `main.tsx:201` `showExports` state；`:265-296` 条件渲染 `exportPanel` |\n| 旧的 `<section className=\"tools\">` 已删除 | 通过 | main.tsx 中 0 处引用 |\n| 旧的 `batchBar` 已删除 | 通过 | main.tsx 中 0 处引用 |\n| `npm run build` 通过 | 通过 | — |\n\n---\n\n### 0002 — Skill Table View\n\n| 验收标准 | 状态 | 位置 |\n|---------|------|------|\n| 密集表格，非卡片列表 | 通过 | `main.tsx:717` `<table className=\"skillTable\">` |\n| table-primary 布局（表格主宽，detail 辅列） | 通过 | `styles.css:200` `grid-template-columns: minmax(620px, 1.4fr) minmax(360px, 0.8fr)` |\n| 每行含名称/ID、中文摘要、状态、分类/来源、版本 | 通过 | `main.tsx:720-726` 表头；`:744-757` 数据行 |\n| 中文摘要规则 (scope+type+首句≤80字) | 通过 | `main.tsx:141-154` `generateChineseSummary()` |\n| source/category 兜底 (upstream → imported tag → category label) | 通过 | `main.tsx:156-167` `getCategoryOrSource()` |\n| 客户端过滤仍生效 | 通过 | `main.tsx:359-378` `filteredPackages` 计算 |\n| 行勾选 → 批量操作 | 通过 | `main.tsx:735-742` checkbox + `toggleSelect` |\n| 点击行 → 激活详情 | 通过 | `main.ts\n...[truncated]",
+        "created_at": "2026-07-05T04:26:17.493933+00:00",
+        "expires_at": "2026-07-06T04:26:17.493933Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_6a0b4278334e is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_6a0b4278334e-art_70dea127656a4027.txt\nByte...",
+  "updated_at": "2026-07-05T04:26:17.493933+00:00"
+}

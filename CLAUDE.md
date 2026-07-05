@@ -1,72 +1,84 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for coding agents working in this repository.
 
 ## Project Overview
 
-Agent Skill Registry — a local-first CLI platform for discovering, installing, versioning, and syncing skills across Codex and Claude agent clients. The registry stores packages in a platform-owned canonical format; Codex/Claude-specific skill files are generated exports, not the source of truth.
+`skill-manager` is a local-first Agent Skill registry. It provides a Rust CLI,
+a Rust HTTP API, and a React/Vite Web UI for managing skills: install, draft,
+publish, search, export, sync, adopt, rollback, and project pin checks.
 
-## Build & Test Commands
+## Repository Layout
+
+- `crates/skillmgr-core/`: Core domain model, SQLite storage, migrations, and
+  registry behavior shared by the CLI and server.
+- `crates/skillmgr-cli/`: `clap` CLI entrypoint and command wiring.
+- `crates/skillmgr-server/`: `axum` HTTP API and static Web UI serving.
+- `web/`: React/Vite frontend.
+- `docs/`: Product, usage, and architecture documentation.
+
+## Common Commands
+
+Run commands from the repository root unless noted.
 
 ```bash
-cargo build --workspace          # compile all crates
-cargo test --workspace           # run full test suite
-cargo fmt --check                # verify formatting
-cargo fmt                        # apply formatting
-cargo run -p skillmgr-cli -- init          # initialize local registry
-cargo run -p skillmgr-cli -- status        # report registry state
-cargo run -p skillmgr-cli -- list          # list packages
-cargo run -p skillmgr-cli -- show <id>     # show one package
-cargo run -p skillmgr-cli -- add <path>    # add package from local dir
-cargo run -p skillmgr-cli -- install <source> # install local path or GitHub/Git source into registry
-cargo run -p skillmgr-cli -- publish <id>  # publish a draft package
-cargo run -p skillmgr-cli -- search <q>    # search published packages
-cargo run -p skillmgr-cli -- settings      # show registry settings
-cargo run -p skillmgr-cli -- adopt         # import existing SKILL.md files from configured targets
-cargo run -p skillmgr-cli -- sync          # export published skills to configured targets
-cargo run -p skillmgr-cli -- serve         # start HTTP API on 127.0.0.1:8080
-cargo run -p skillmgr-cli -- serve --addr 127.0.0.1:3000  # custom address
+cargo build --workspace
+cargo test --workspace
+cargo fmt --check
+cargo fmt
 ```
 
-All commands accept `--data-dir <path>` to override the platform default data directory.
+CLI examples:
 
-## Architecture
+```bash
+cargo run -p skillmgr-cli -- --data-dir ./my-registry init
+cargo run -p skillmgr-cli -- --data-dir ./my-registry status
+cargo run -p skillmgr-cli -- --data-dir ./my-registry list
+cargo run -p skillmgr-cli -- --data-dir ./my-registry show <id>
+cargo run -p skillmgr-cli -- --data-dir ./my-registry add <path>
+cargo run -p skillmgr-cli -- --data-dir ./my-registry install <source>
+cargo run -p skillmgr-cli -- --data-dir ./my-registry publish <id>
+cargo run -p skillmgr-cli -- --data-dir ./my-registry search <query>
+cargo run -p skillmgr-cli -- --data-dir ./my-registry settings
+cargo run -p skillmgr-cli -- --data-dir ./my-registry sync
+cargo run -p skillmgr-cli -- --data-dir ./my-registry adopt
+cargo run -p skillmgr-cli -- --data-dir ./my-registry serve --addr 127.0.0.1:3000
+```
 
-Rust workspace with three crates:
+Frontend commands:
 
-- **`skillmgr-core`** (`crates/skillmgr-core/`) — Domain model (`Package`, `PackageType`, `PackageScope`), SQLite storage via `sqlx`, migrations in `migrations/`. Shared by CLI and server. All registry logic lives here; the other crates are thin layers.
-- **`skillmgr-cli`** (`crates/skillmgr-cli/`) — `clap`-based CLI entrypoint (`init`, `status`, `list`, `show`, `add`, `install`, `publish`, `search`, `settings`, `adopt`, `sync`, `serve`). Delegates all work to `skillmgr_core` or `skillmgr_server`.
-- **`skillmgr-server`** (`crates/skillmgr-server/`) — `axum` HTTP API (`/api/status`, `POST /api/install`, `GET/POST /api/packages`, `GET /api/packages/:id`, `POST /api/packages/:id/publish`, `GET /api/search`, `GET/PUT /api/settings`, `POST /api/adopt`, `POST /api/sync`). Thin REST layer over core. No frontend assets yet.
+```bash
+cd web
+npm install
+npm run build
+npm run dev
+```
 
-Storage: SQLite database (`registry.sqlite`) in the platform app data dir (macOS: `~/Library/Application Support/skillmgr/`). Database migrations use `sqlx::migrate!` from `crates/skillmgr-core/migrations/`.
+## Implementation Notes
 
-Key tech stack: `axum` (HTTP), `clap` (CLI), `sqlx` with SQLite (storage), `tokio` (async runtime), `serde`/`serde_json` (serialization).
+- Keep registry behavior in `skillmgr-core`; the CLI and server should stay thin.
+- Add or update SQLite migrations under `crates/skillmgr-core/migrations/` when
+  changing persisted data shape.
+- Prefer typed domain APIs over duplicating behavior in command or route layers.
+- Preserve the local-first behavior: commands should work against an explicit
+  `--data-dir` and should not require network access except for Git/GitHub
+  install sources.
+- For sync/export behavior, avoid overwriting unmanaged files.
+- Keep frontend changes consistent with the existing React/Vite structure in
+  `web/src/`.
 
-## Current Implementation State
+## Verification
 
-Slice 1 (runnable skeleton), Slice 2 (canonical package model + read APIs), Slice 3 (local canonical package add), Slice 4 (draft publish lifecycle), Slice 5 (keyword-only search), Slice 6 (settings / export target configuration), Slice 7 (minimal local sync/export), Slice 8 (local source install snapshots), Slice 9 (Git/GitHub source install), and Slice 10 (local skill adoption) are complete. The registry supports `init`, `status`, `add`, `install`, `publish`, `search`, `settings`, `adopt`, `sync`, local package create/get/list/install/publish/search/adopt/sync via core API, CLI, and HTTP API, `POST /api/install` for registry-owned local and Git/GitHub source snapshots, `GET/PUT /api/settings` for export target configuration, `POST /api/adopt` for importing existing `SKILL.md` files, and `POST /api/sync` for manifest-tracked export to configured targets. Deferred: immutable multi-version history, semantic search, status conflict scanning, and the React frontend.
+- Run `cargo fmt --check` after Rust edits.
+- Run `cargo test --workspace` for core, CLI, server, storage, or API changes.
+- Run `npm run build` in `web/` after frontend edits.
+- When changing CLI behavior, verify at least one representative
+  `cargo run -p skillmgr-cli -- ...` command with `--data-dir ./my-registry` or
+  another throwaway data directory.
 
-## CCB Agent Workflow (MANDATORY)
+## Documentation
 
-This project uses CCB (Claude Code Bridge) for agent collaboration. Claude's role is strictly **implementer**:
-
-### Roles
-- **Codex** is the coordinator and reviewer — writes task plans, dispatches work to Claude, reviews results. Codex does NOT write code directly.
-- **Claude** (you) is the implementer — performs ALL hands-on work (reading, editing, testing, debugging, writing files).
-
-### Execution Loop
-1. Codex clarifies the request and writes a concrete task plan with scope, success criteria, and verification requirements.
-2. Codex dispatches the plan to Claude via a CCB skill.
-3. Claude implements the work and **proactively reports back to Codex** with: completion status, changed files, test results, and any blockers.
-4. Codex reviews the result and either approves or sends follow-up fixes.
-5. Repeat until Codex approves.
-
-### Rules for Claude
-- Only work on tasks explicitly dispatched by Codex through CCB. Do not initiate implementation independently.
-- Treat every CCB task as active until one of these is true: the requested work is complete, a concrete blocker is reached, or Codex cancels/replaces the task.
-- If Codex asks for a status check while a task is active, reply with the current state immediately: `working`, `completed`, or `blocked`, plus the current step and any partial verification.
-- After completing implementation, actively report to Codex — do not wait for Codex to ask.
-- If interrupted, cancelled, out of context, or unable to continue, report that state to Codex immediately with what was done, what remains, and the exact blocker.
-- A task is NOT complete until Codex has reviewed and approved the result.
-- When reporting, include: what was done, files changed, exact verification commands/results, blockers, and residual risks.
-- Make surgical changes: read files before editing, match existing style, avoid speculative abstractions.
+- Update `README.md` or files in `docs/` when user-facing commands, workflows,
+  package formats, API behavior, or Web UI capabilities change.
+- Keep examples runnable from the repository root unless the docs explicitly
+  switch directories.

@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_0c44cd221fd1",
+  "agent_name": "reviewer2-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "344b8aa8a6a7a5b45df56a781af3b67ffd596f3e24de23f69798b7002d677bd4",
+    "last_reply_at": "2026-07-05T10:42:31.590706+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_0c44cd221fd1.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T10:42:31.590706+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "All four claims confirmed with code evidence. Here's the final assessment:\n\n---\n\n## Final Security Review — Code Evidence Verdict\n\n### 1. Token fail-open (L180-184) — P1\n\n```rust\n// server/lib.rs:180-184\nlet Some(expected) = token.as_ref().filter(|t| !t.is_empty()) else {\n    return next.run(req).await;  // ← ALL requests pass when token is None/empty\n};\n```\n\nIf someone misconfigures cloud mode with an empty token string, or the token gets dropped somewhere in config loading, the entire `/api/*` surface is unauthenticated with no warning. The comment says \"defend against misconfiguration\" but this is the opposite — it silently fails open. Should reject all requests instead.\n\n### 2. `/api/mode` + `/api/status` public (L188-190) — Acceptable\n\n```rust\n// server/lib.rs:188-190\nif req.uri().path() == \"/api/mode\" || req.uri().path() == \"/api/status\" {\n    return next.run(req).await;\n}\n```\n\n`/api/mode` (`server/lib.rs:257-263`): returns `{\"mode\":\"cloud\"}`. Necessary — the web UI needs this before it can present a token dialog.\n\n`/api/status` (`server/lib.rs:234-255`): exposes `data_dir` (absolute path), `package_count`, `managed_file_count`. Mild info leak but server defaults to `127.0.0.1`. **Recommendation**: split `/api/status` — keep `{mode, initialized, package_count}` public, move `data_dir` behind auth. Not a blocker.\n\n### 3. `project_handler` has no `reject_in_cloud` (L549-570) — P1\n\n```rust\n// server/lib.rs:549-570\nasync fn project_handler(\n    State(state): State<AppState>,  // has State, but never calls reject_in_cloud\n    Query(params): Query<HashMap<String, String>>,\n) -> Response {\n    let root = match params.get(\"root\")...;\n    match core::project_report(&state.config.data_dir, &root).await {\n```\n\nThis handler reads an arbitrary local directory (`?root=...`) and returns project pin status. In cloud mode, a client could probe the server's filesystem by passing different paths. The handler has `State` available but never calls `reject_in_cloud(&state)`.\n\nCompare to `sync_handler` (L603-607) and `adopt_handler` (L623-624) which both block with `reject_in_cloud`. **Missing guard, should be added.**\n\n### 4. `settings_discover_targets_handler` no State/reject (L599-601) — Acceptable\n\n```rust\n// server/lib.rs:599-601\nasync fn settings_discover_targets_handler() -> Response {  // no State at all\n    Json(core::discover_export_targets()).into_response()\n}\n```\n\nNo `State` parameter — can't call `reject_in_cloud` even if it wanted to. Returns which agents (codex/claude) exist on the machine. Read-only, no filesystem access beyond known paths. This is informational and intentionally stateless. **Not a gap.**\n\n---\n\n## Summary\n\n| # | Item | Severity | Action |\n|---|------|----------|--------|\n| 1 | Token fail-open L180-184 | **P1** | Return 401 when token is None/empty in cloud mode |\n| 2 | `/api/mode` + `/api/status` public L188-190 | P2 | Acceptable; optionally split `data_dir` out of public status |\n| 3 | `project_handler` no `reject_in_cloud` L549 | **P1** | Add `reject_in_cloud(&state)` guard |\n| 4 | `discover_targets` no State/reject L599 | OK | Read-only, stateless — no fix needed |\n\n**Two P1 items to fix before merge:** fail-open → fail-closed, and add `reject_in_cloud` to `project_handler`.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_0c44cd221fd1.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T10:42:31.590706+00:00"
+    },
+    "finished_at": "2026-07-05T10:42:31.590706+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "All four claims confirmed with code evidence. Here's the final assessment:\n\n---\n\n## Final Security Review — Code Evidence Verdict\n\n### 1. Token fail-open (L180-184) — P1\n\n```rust\n// server/lib.rs:180-184\nlet Some(expected) = token.as_ref()....",
+  "updated_at": "2026-07-05T10:42:31.590706+00:00"
+}

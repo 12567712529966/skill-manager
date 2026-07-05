@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_0cc98e2277ef",
+  "agent_name": "reviewer2-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "91485c1ac2a33a394b103d270627c58d18d70c96451b22c5cc40e1558ed48f7c",
+    "last_reply_at": "2026-07-05T04:11:07.464692+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_0cc98e2277ef.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:11:07.464692+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_0cc98e2277ef is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_0cc98e2277ef-art_d5f989faeabc45e1.txt\nBytes: 8454\nSHA256: e75034c986d01033d9b8ed9f6684c5aa45b2e05b1360a484d38c9ab44918f652\n\nPreview:\n## 最终验收清单：P0/P1 分级\n\n---\n\n### P0 — 本次必须修（阻塞合并）\n\n#### P0-1. `publish_package` 无事务：UPDATE 成功但 INSERT version 失败\n\n**来源：** 数据一致性审查 F2\n**位置：** `crates/skillmgr-core/src/lib.rs:532-556`\n**症状：** `UPDATE packages SET status='published'` (L534) 成功后，若 `insert_published_version` (L556) 失败（如磁盘满、DB 锁），DB 中 `status='published'` 但 `package_versions` 缺少对应行。\n**失败判据：**\n```\nSELECT p.id, p.status FROM packages p\nLEFT JOIN package_versions pv ON p.id = pv.package_id\nWHERE p.status = 'published' AND pv.package_id IS NULL;\n```\n返回行数 > 0 即为失败。\n\n**修复方向：** 将 L534 的 UPDATE 和 `insert_published_version` 包在同一个 SQLite 事务中。\n\n---\n\n#### P0-2. 孤儿快照：进程崩溃后快照目录残留，阻塞重试安装\n\n**来源：** 数据一致性审查 B2/B3\n**位置：** `crates/skillmgr-core/src/install.rs:144-148` (单包)、`:252-257` (批量兼容导入)\n**症状：** 快照目录 `packages/<id>/<version>/` 写入后、`create_package` 完成前发生崩溃。重启后快照目录仍存在，但 DB 中无对应行。重试安装被快照路径检查 (L145/L252) 拦截，返回 `DuplicateId`，即使 DB 中该 ID 不存在。\n**失败判据：**\n```bash\n# 检查磁盘上有快照目录但 DB 中无对应行\nfor dir in <data_dir>/packages/*/; do\n  id=$(basename \"$dir\")\n  result=$(sqlite3 <data_dir>/registry.sqlite \"SELECT id FROM packages WHERE id='$id'\")\n  if [ -z \"$result\" ]; then echo \"ORPHAN: $dir\"; fi\ndone\n```\n输出非空即为失败。\n\n**修复方向：** 方案 A — 在 `install_package` 和 `impo\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_0cc98e2277ef.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:11:07.464692+00:00"
+    },
+    "finished_at": "2026-07-05T04:11:07.464692+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_d5f989faeabc45e1",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_0cc98e2277ef-art_d5f989faeabc45e1.txt",
+        "bytes": 8454,
+        "sha256": "e75034c986d01033d9b8ed9f6684c5aa45b2e05b1360a484d38c9ab44918f652",
+        "encoding": "utf-8",
+        "preview": "## 最终验收清单：P0/P1 分级\n\n---\n\n### P0 — 本次必须修（阻塞合并）\n\n#### P0-1. `publish_package` 无事务：UPDATE 成功但 INSERT version 失败\n\n**来源：** 数据一致性审查 F2\n**位置：** `crates/skillmgr-core/src/lib.rs:532-556`\n**症状：** `UPDATE packages SET status='published'` (L534) 成功后，若 `insert_published_version` (L556) 失败（如磁盘满、DB 锁），DB 中 `status='published'` 但 `package_versions` 缺少对应行。\n**失败判据：**\n```\nSELECT p.id, p.status FROM packages p\nLEFT JOIN package_versions pv ON p.id = pv.package_id\nWHERE p.status = 'published' AND pv.package_id IS NULL;\n```\n返回行数 > 0 即为失败。\n\n**修复方向：** 将 L534 的 UPDATE 和 `insert_published_version` 包在同一个 SQLite 事务中。\n\n---\n\n#### P0-2. 孤儿快照：进程崩溃后快照目录残留，阻塞重试安装\n\n**来源：** 数据一致性审查 B2/B3\n**位置：** `crates/skillmgr-core/src/install.rs:144-148` (单包)、`:252-257` (批量兼容导入)\n**症状：** 快照目录 `packages/<id>/<version>/` 写入后、`create_package` 完成前发生崩溃。重启后快照目录仍存在，但 DB 中无对应行。重试安装被快照路径检查 (L145/L252) 拦截，返回 `DuplicateId`，即使 DB 中该 ID 不存在。\n**失败判据：**\n```bash\n# 检查磁盘上有快照目录但 DB 中无对应行\nfor dir in <data_dir>/packages/*/; do\n  id=$(basename \"$dir\")\n  result=$(sqlite3 <data_dir>/registry.sqlite \"SELECT id FROM packages WHERE id='$id'\")\n  if [ -z \"$result\" ]; then echo \"ORPHAN: $dir\"; fi\ndone\n```\n输出非空即为失败。\n\n**修复方向：** 方案 A — 在 `install_package` 和 `impo\n...[truncated]",
+        "created_at": "2026-07-05T04:11:07.464692+00:00",
+        "expires_at": "2026-07-06T04:11:07.464692Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_0cc98e2277ef is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_0cc98e2277ef-art_d5f989faeabc45e1.txt\nByte...",
+  "updated_at": "2026-07-05T04:11:07.464692+00:00"
+}

@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_a7100e5facd0",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "b8a804737e5e81c71f9828815b361581b7a4917fc7e8c1fa34adeb177df57da4",
+    "last_reply_at": "2026-07-05T04:14:45.286066+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_a7100e5facd0.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 10,
+      "updated_at": "2026-07-05T04:14:45.286066+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "`npm run build` passes (tsc + vite). 以下是实现总结。\n\n---\n\n## Diff 摘要\n\n### `web/src/main.tsx` (+83 行)\n\n| 变更 | 说明 |\n|------|------|\n| 新增 `Upstream` 类型（6 行） | `source`, `kind`, `commit?`, `path?`, `imported_at` |\n| `Package` 类型新增 `upstream?: Upstream \\| null` | API 已返回此字段，仅补齐类型声明 |\n| 4 组静态映射表（30 行） | `TYPE_LABEL`, `SCOPE_LABEL`, `CATEGORY_LABEL`, `UPSTREAM_KIND_LABEL` |\n| `generateChineseSummary(pkg)` | `「{范围}{类型} — {描述首句≤80字}」` |\n| `getCategoryOrSource(pkg)` | 优先级: upstream → imported tag → category 标签 |\n| 列表渲染从 `<div>` 卡片替换为 `<table>` | `<thead>` + `<tbody>`，6 列：checkbox / 名称ID / 摘要 / 状态 / 分类来源 / 版本 |\n\n### `web/src/styles.css` (+105 / -48 行)\n\n| 变更 | 说明 |\n|------|------|\n| 移除旧卡片样式 | `.packageList`, `.packageRow`, `.packageRowWrap` 等 48 行 |\n| 新增 `.tableWrap` | `overflow-x: auto` 支持窄视口横向滚动 |\n| 新增 `.skillTable` 全套样式 | `border-collapse`, `table-layout: fixed`, 13px 字号 |\n| 列宽分配 | checkbox 32px / 名称 18% / 摘要 auto / 状态 90px / 来源 16% / 版本 80px |\n| 行高 | td padding 5px + 双行名称 31px ≈ **41px/行**；15 行 ≈ 615px |\n| 激活/悬停 | `.rowActive` 蓝色背景，`:hover` 浅灰背景 |\n\n---\n\n## 验证结果\n\n- `tsc` 零错误\n- `vite build` 通过（1576 modules, 1.3s）\n- 筛选逻辑未改动（`filteredPackages` 直接映射到 `<tbody>` 行）\n- 批量选择逻辑未改动（`selectedIds` Set + `batchBar` 保持原样）\n- 详情面板未改动（`setSelectedId` 通过 `<tr onClick>` 触发）\n- ActionBar / tools / detail panel 未碰\n\n## 风险\n\n1. **行高边界**：15 行 × 41px = 615px。在 1366×768 屏幕上可能偏紧（扣除 header/filters 后约 550px 可用），建议后续实测 768p 屏幕并考虑将双行名称压缩为单行（`name/id` 一行展示）。\n2. **摘要列截断**：`white-space: nowrap` + `text-overflow: ellipsis` 确保不换行，但 `title` 属性提供完整文本作为 hover tooltip。\n3. **未测试浏览器渲染**：TypeScript/Vite 构建通过，但未启动 dev server 做视觉验证。如需可运行 `npm run dev` 手动检查。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_a7100e5facd0.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 10,
+      "updated_at": "2026-07-05T04:14:45.286066+00:00"
+    },
+    "finished_at": "2026-07-05T04:14:45.286066+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "`npm run build` passes (tsc + vite). 以下是实现总结。\n\n---\n\n## Diff 摘要\n\n### `web/src/main.tsx` (+83 行)\n\n| 变更 | 说明 |\n|------|------|\n| 新增 `Upstream` 类型（6 行） | `source`, `kind`, `commit?`, `path?`, `imported_at` |\n| `Package` 类型新增 `upstream?: Upstrea...",
+  "updated_at": "2026-07-05T04:14:45.286066+00:00"
+}

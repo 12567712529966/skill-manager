@@ -1,0 +1,159 @@
+Both 0001 (action bar) and 0002 (table) are integrated. The layout grid is still `360px minmax(0, 1fr)` — left table panel fixed-width, right detail panel flexible. Here is the final 0003 patch, adapted to the current code.
+
+---
+
+## 0003 Final Patch: Sticky Skill Detail Pane
+
+### CSS: `web/src/styles.css` — 4 insertions
+
+**1. `.layout` — prevent grid row stretch (line 182, add 1 property)**
+
+```css
+.layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 360px minmax(0, 1fr);
+  align-items: start;   /* ← add */
+}
+```
+
+**2. `.detailPanel pre` — kill fixed 360px clamp (line 392, add 1 property)**
+
+```css
+.detailPanel pre {
+  margin-top: 16px;
+  max-height: none;      /* ← add: scroll handled by .detailBody */
+}
+```
+
+**3. New blocks — after `.detailPanel pre` (after line 394)**
+
+```css
+.detailPanel {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.detailBody {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+```
+
+**4. Mobile override — inside first `@media (max-width: 980px)` block (after line 498)**
+
+```css
+.detailPanel {
+  position: static;
+  max-height: none;
+  overflow: visible;
+}
+.detailBody {
+  overflow-y: visible;
+  max-height: none;
+}
+```
+
+---
+
+### JSX: `web/src/main.tsx` — reorder lines 793–833
+
+**Current (lines 793–833):**
+
+```
+793:  <pre>{selected.content}</pre>
+794:  <div className="actions">
+795:    <button ...>Publish</button>
+808:  </div>
+809:  <div className="versions">
+...
+833:  </div>
+```
+
+**Target:**
+
+```tsx
+              <div className="actions">
+                <button
+                  disabled={busy || selected.status === "published"}
+                  onClick={() =>
+                    runAction("Package published.", () =>
+                      api<Package>(`/api/packages/${selected.id}/publish`, {
+                        method: "POST"
+                      })
+                    )
+                  }
+                >
+                  <PackageCheck size={17} />
+                  Publish
+                </button>
+              </div>
+              <div className="detailBody">
+                <pre>{selected.content}</pre>
+                <div className="versions">
+                  <h3>Published Versions</h3>
+                  {versions.length === 0 ? (
+                    <p className="empty">No published snapshots yet.</p>
+                  ) : (
+                    versions.map((snapshot) => (
+                      <button
+                        key={snapshot.version}
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          runAction(`Rolled back to ${snapshot.version}.`, () =>
+                            api<Package>(`/api/packages/${selected.id}/rollback`, {
+                              method: "POST",
+                              body: JSON.stringify({ version: snapshot.version })
+                            })
+                          )
+                        }
+                      >
+                        <span>{snapshot.version}</span>
+                        <small>{snapshot.published_at}</small>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+```
+
+The only changes: (a) `.actions` block moves above `<pre>`, (b) `<pre>` and `.versions` wrap in `<div className="detailBody">`.
+
+---
+
+### DOM Structure After Patch
+
+```
+.detailPanel (sticky, flex column, max-height 100vh-48px)
+├── .panelHeader                    ─┐
+├── .detailGrid                      │
+├── .description                     ├─ fixed (always visible)
+├── .tags                            │
+├── .actions (Publish button)       ─┘
+└── .detailBody (overflow-y:auto)   ─┐
+    ├── <pre>                         ├─ scrollable
+    └── .versions                    ─┘
+```
+
+---
+
+### Risk Assessment
+
+| Risk | Severity | Mitigation |
+|---|---|---|
+| **`min-height: 0` missing on `.detailBody`** | High — scroll won't work | Included in patch. This is the #1 gotcha with flex children; without it, the browser uses `min-height: auto` and refuses to shrink below content height |
+| **General `pre` rule has `max-height: 360px`** | Medium — raw content still clamped at 360px even inside scroll container | Overridden with `max-height: none` on `.detailPanel pre` |
+| **Two `@media (max-width: 980px)` blocks exist (lines 490, 604)** | Low — maintenance confusion | 0003 sticks its override in the first block (490) where `.layout` responsive rules live. A follow-up cleanup could merge the two blocks |
+| **`align-items: start` changes behavior for both grid children** | Low — intentional | The table panel (360px) now sizes to its content instead of stretching to match detail height. This is the fix for "long raw content → large blank area." |
+| **Sticky pane may obscure last table rows when table is very short** | Low — edge case | If the table has fewer rows than the sticky pane height, the pane extends below the table. `align-items: start` means the grid row is as tall as the taller child. The user sees a shorter table beside a taller detail pane — acceptable |
+| **`top: 24px` needs to account for action bar** | None — already verified | `top` offsets from viewport, not from DOM. The action bar scrolls away above the sticky pane. The 24px matches `main` padding so the pane aligns with content edges |
+
+---
+
+Awaiting execution signal. No resources to clean up.

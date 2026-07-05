@@ -1,0 +1,106 @@
+Now let me check the current git state to understand if any work has started on these branches.
+No in-progress branches. Clean `main`. Here is the synthesis.
+
+---
+
+## Final UI Implementation Order
+
+### Dependency Graph
+
+```
+0002 (Table View) ──┬──→ 0003 (Sticky Detail)
+                    │
+                    ├──→ 0004 (Batch Polish) ←── 0001 (Action Bar)
+                    │
+0001 (Action Bar) ──┘
+```
+
+- 0001 & 0002: no blockers, can start in parallel
+- 0003: blocked by 0002
+- 0004: blocked by 0001 **and** 0002
+
+### Recommended Sequence: 3 PRs
+
+```
+PR 1: 0002 only          →  PR 2: 0001 + 0004 bundled  →  PR 3: 0003 only
+     (Table View)              (Action Bar + Batch)           (Sticky Detail Pane)
+```
+
+---
+
+### Why This Order
+
+#### PR 1 — 0002 (Skill Table View) first
+
+This is the **foundation**. It replaces the card list with a dense table but changes nothing else — batch bar stays inside `.listPanel`, tools stay at the bottom, detail pane stays as-is.
+
+- **Risk: lowest.** Pure rendering swap in `.listPanel`. The `selectedIds` state, `filteredPackages` memo, and all action handlers are untouched.
+- **CSS scope:** `.packageRow` / `.packageRowWrap` / `.packageCheck` → `.skillTable` / `th` / `td`. No shared selectors with other issues.
+- **Why not 0001 first:** If the action bar ships before the table, the "Publish Selected" button sits in a shiny new top bar but selection still works through the old bulky cards — inconsistent. Flipping the order (table first) leaves the old tools section intact, which is unremarkable and functional.
+
+#### PR 2 — 0001 + 0004 bundled (Action Bar + Batch Polish)
+
+These **must ship together**. If separated, either the action bar ships with a bare Publish Selected button and no selected-count feedback (broken UX), or the batch polish ships wiring up a count badge to a non-existent action bar (merge conflict). Bundling avoids a middle state where the primary workflow feels unfinished.
+
+- **What gets removed:** the `.tools` section at the bottom (Install, Search, Settings, Sync/Adopt cards), the `.batchBar` inside `.listPanel`.
+- **What gets added:** `.actionBar` below the topbar, containing Install, Search/Filter, Publish Selected (with selected count from 0004), Mark Draft Selected, Sync, Adopt, and a compact Export Targets expandable.
+- **CSS scope:** `.actionBar`, `.exportDrawer` (or similar compact panel). No overlap with 0002's table styles or 0003's layout changes.
+- **Why not bundle 0002 into this:** This would make a single massive PR touching the list panel, action bar, and batch flow simultaneously. Separating 0002 keeps the table change reviewable in isolation.
+
+#### PR 3 — 0003 (Sticky Detail Pane) last
+
+CSS-only changes on `.layout` and `.detailPanel`, plus a minor JSX reorder (Publish button moves above `<pre>`). Verified against the **final** table + action bar layout.
+
+- **Why last:** The sticky behavior (`max-height: calc(100vh - 48px)`, `top: 24px`) depends on knowing the actual height of the top area (action bar + metrics + filters). If the action bar height changes in PR 2, the `top` offset of the sticky pane needs to account for it. Implementing sticky last avoids re-tuning.
+- **CSS scope:** `align-items: start` on `.layout`, `position: sticky` + flex column on `.detailPanel`, new `.detailBody` scroll container. These are additive — none of the selectors from PR 1 or PR 2 are modified.
+
+---
+
+### CSS Dependency Map
+
+```
+.layout                    (shared grid container)
+├── touched by 0002: nothing (internal to .listPanel)
+├── touched by 0003: align-items: start
+│
+.listPanel                 (left column)
+├── touched by 0002: internal table markup + styles
+├── touched by 0001: .batchBar removed from inside
+│
+.detailPanel               (right column)
+├── touched by 0003: sticky, flex, max-height, overflow
+│
+.actionBar                 (new — PR 2)
+├── no conflict with .layout or .detailPanel
+```
+
+No selectors conflict. Each PR modifies a disjoint set of CSS classes. The `align-items: start` on `.layout` (PR 3) is the only cross-cutting change, and it's harmless: with `align-items: stretch` (default), a shorter detail panel would stretch to match the table height, which is the **current bug** 0003 fixes.
+
+---
+
+### Why Not Other Orderings
+
+| Alternative | Problem |
+|---|---|
+| 0001 → 0002 → 0003 → 0004 | 0001 ships a Publish Selected button without the selected-count feedback from 0004. Feels broken. |
+| 0003 before 0002 | Sticky pane verified against card layout, not table. Row heights differ (table is denser), so viewport math may need re-tuning after 0002 lands. |
+| All four in one PR | Too large to review. Four distinct concerns (table rendering, action relocation, batch UX, sticky layout) in one diff. |
+| 0001 + 0002 bundled | Different DOM areas but combined diff touches ~60% of the JSX and CSS. Harder to isolate regressions. |
+
+---
+
+### Verification Checkpoints
+
+After each PR, `npm run build` must pass and the UI should be usable:
+
+| After PR | Verify |
+|---|---|
+| PR 1 (0002) | Table renders ≥15 rows on desktop; filters still work; clicking a row selects it; checkboxes work for batch selection; old tools section still at bottom |
+| PR 2 (0001+0004) | Action bar visible in first viewport; Install/Search/Publish Selected/Sync/Adopt/Export Targets all reachable; selecting rows shows count; Publish clears selection; old tools section gone |
+| PR 3 (0003) | Click bottom table row → detail header visible in viewport; Publish button above raw content; raw content scrolls inside pane; long content no blank area; mobile layout not broken |
+
+---
+
+### Resource Note
+
+No services or processes were started during this analysis. Nothing to clean up.

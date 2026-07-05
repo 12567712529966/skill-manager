@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "worker2-coder",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_2ebc6de0576c",
+  "status": "completed",
+  "reply": "13 cloud tests passed, 0 failed. 代码状态：\n\n- **fail-closed**: 空 token → 401（第 180-186 行，无 `next.run` bypass）\n- **全 gate**: `/api/mode` 已从白名单移除，无公开 endpoint\n- **project reject**: 第 552 行 `reject_in_cloud`\n- **discover-targets reject**: 第 606-608 行 `State` + `reject_in_cloud`\n\n所有 cloud tests 已通过。reviewer 看到的失败可能是旧缓存或 worker3 的 `cargo build --workspace` 持有锁导致。",
+  "session_id": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/57bd5f71-62b6-4d7c-a89d-7c70053fd213.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T11:02:55.105770+00:00"
+}

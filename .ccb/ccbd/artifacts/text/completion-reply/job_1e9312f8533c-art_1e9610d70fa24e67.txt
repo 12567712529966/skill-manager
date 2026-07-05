@@ -1,0 +1,155 @@
+## 最终实现前红线审查
+
+### 审查范围
+
+基于 worker1-5 的全部产出 + reviewer1（首轮 PRD 复核）+ reviewer2（数据一致性审查），对以下四个问题做最终裁决。
+
+---
+
+### 一、中文摘要定义是否可验收？
+
+**结论：可验收。** worker (job_634633146d3b) 已产出确定性算法。
+
+算法核心：
+
+```
+generateChineseSummary(pkg):
+  中文前缀({scope} + {type}) + " — " + 英文描述第一句(≤80字符截断)
+  空描述 → "{scope}{type}，暂无描述"
+
+getCategoryOrSource(pkg):
+  upstream.kind → upstream.path → tags("imported") → category中文映射
+```
+
+**为什么这通过了红线审查**：
+- 输入/输出确定：相同的 `Package` 输入永远产生相同字符串
+- 5 个 work example 覆盖了边界情况（空描述、长描述截断、无 upstream）
+- 静态映射表封闭：所有未命中值用原值兜底，不抛异常
+- 不依赖外部 API / LLM / 浏览器翻译
+
+**必须明确的验收判定**：
+
+| 判定项 | 方法 |
+|--------|------|
+| 表格每行含中文文本（`[\u4e00-\u9fff]`） | Playwright 断言 `textContent` 正则匹配 |
+| 摘要不是纯 description 英文字段 | 必须包含结构化中文前缀（如 `个人技能`、`通用MCP服务`） |
+| detail pane 中摘要与表格一致 | 同包在表格和详情中的 summary 文本相同 |
+| 截断行为：80 字符后出现 `...` | 构造 desc 第一句 120 字符的包验证 |
+
+**残余争议点**（建议实现前确认）：当前算法输出是「中文标签 + 英文描述」，不是全中文摘要。如果产品期望「视频内容分析处理工具」这类纯中文语义摘要，当前算法不满足。但 PRD 写的是「generated from existing package fields」「no LLM integration」，当前算法确实满足了这个约束。**这是产品决策，不是工程缺陷。**
+
+---
+
+### 二、1366×768 首屏 vs 15 行是否冲突？
+
+**结论：有冲突风险，但没有被现有验收方案覆盖。这是本审查发现的最大红线问题。**
+
+**数据推演**：
+
+| 垂直空间消耗 | 1366×768 (macOS, 73px 浏览器 chrome) | 1440×900 (验收脚本使用的分辨率) |
+|-------------|--------------------------------------|-------------------------------|
+| 浏览器 chrome | 73px | 73px |
+| Top bar (含 metrics) | ~54px | ~54px |
+| Action Bar | ~48px | ~48px |
+| Filter bar | ~38px | ~38px |
+| Table header | ~34px | ~34px |
+| **剩余给表格行** | **~521px** | **~653px** |
+| 15 行 ÷ 剩余空间 | 34.7px/行 | 43.5px/行 |
+| 当前 `.packageRow` (38px + 8px gap) | 需要 682px → **放不下** | 需要 682px → **勉强** |
+
+**红线判定**：
+- 1366×768 下必须把行高压缩到 ≤34px（含 padding + border），才能出现 15 行。这要求 `line-height: 1.3` + `padding: 4px 8px` + `font-size: 13px`，而非当前的 `min-height: 38px` + `font-size: 15px`。
+- **验收脚本（job_57e5287750a8）只用 1440×900 测试**，没有 1366×768 视口。这是验收盲区。
+- 如果 Action Bar 用了 `position: sticky` 或固定高度过大，剩余空间进一步压缩。
+
+**必须增加的验收检查**：
+
+```
+viewport: 1366×768
+验收步骤:
+1. 截图首屏（fullPage: false）
+2. 查找表格行（<tr> / .tableRow）
+3. 统计 boundingBox().y + height <= 768 的行数
+4. 断言: >= 15
+```
+
+如果此检查失败，三种缓解方案（按推荐度排序）：
+1. 压缩行高到 ~32px（中等字号，紧凑 padding）— 最优，影响面小
+2. 减小 Action Bar 高度（合并按钮行、缩小间距）
+3. 接受 1366×768 下只显示 12-13 行，但必须有产品决策记录
+
+---
+
+### 三、哪些验收不能靠 `npm run build` 证明？
+
+`npm run build`（即 `tsc && vite build`）只能证明**编译无错误**。以下 12 项无法通过编译验证：
+
+| # | 无法编译验证的项目 | 必须通过什么验证 | 优先级 |
+|---|-------------------|-----------------|--------|
+| 1 | Action Bar 元素在首屏可见 | 浏览器截图 / Playwright boundingBox 检查 | 必须 |
+| 2 | 15 行在 1366×768 首屏可见 | 同上 + 1366×768 视口 | 必须 |
+| 3 | 中文摘要出现在每行中 | Playwright `textContent` 正则 `[\u4e00-\u9fff]` | 必须 |
+| 4 | Sticky detail pane 在选中底部行后可视口内可见 | Playwright：选中最后一行 → 检查 detail panel `y >= 0` | 必须 |
+| 5 | Raw content 独立滚动（overflow + max-height） | Playwright `getComputedStyle` 检查 overflow-y + max-height | 必须 |
+| 6 | 窄屏（420px）单列堆叠不重叠 | 窄视口截图 + 布局检查 | 必须 |
+| 7 | 批量操作后选中清除 + 状态刷新 | Playwright：点击 Publish Selected → 检查 `:checked` count = 0 | 必须 |
+| 8 | 部分失败显示失败 ID | Mock 失败 API → 检查 notice text 含对应 ID | 建议 |
+| 9 | 长文本不溢出（description / detail field / tag） | 构造超长无空格字符串 → 视觉检查无 overflow | 建议 |
+| 10 | Export Targets 不再占用大卡片 | 旧 `.settingsPanel` 不在首屏 | 必须 |
+| 11 | `position: sticky` 在 Safari 中正常 | Safari 浏览器实测 | 建议 |
+| 12 | Detail pane 短 content 不产生大面积空白 | 选中短 content 包 → 截图确认无大片空白 | 建议 |
+
+---
+
+### 四、最终分级输出
+
+#### 必须（阻塞 merge）
+
+| # | 条目 | 来源 |
+|---|------|------|
+| M1 | **1366×768 视口 ≥15 行表格**（当前验收脚本缺失此分辨率） | 本审查 |
+| M2 | Action Bar 6 个入口（Install / Search / Publish Selected / Sync / Adopt / Export Targets）在 1366×768 首屏可见 | PRD + 0001 |
+| M3 | 中文摘要含中文字符（`[\u4e00-\u9fff]`），非纯英文 | 0002 + worker 算法 |
+| M4 | Sticky detail：选中列表底部行后 detail header 在视口内 | 0003 |
+| M5 | Raw content `overflow-y: auto` + `max-height` 非 none | 0003 |
+| M6 | 批量操作后 `:checked` count = 0 + status 自动刷新 | 0004 |
+| M7 | `npm run build` 通过 | 全部 issue |
+| M8 | Export Targets 不以 `.settingsPanel` 大卡片形式占据首屏 | 0001 |
+| M9 | 窄屏（≤420px）单列布局不重叠 | 全部 issue |
+| M10 | 中文摘要的 5 个 work example 全部通过（空 desc / 长 desc 截断 / 有 upstream / 无 upstream / adopted） | worker 算法 |
+
+#### 建议（本次尽量修，但不应阻塞 merge）
+
+| # | 条目 | 来源 |
+|---|------|------|
+| S1 | `publish_package` UPDATE + INSERT version 用事务包裹（P0 数据一致性问题） | reviewer2 |
+| S2 | 孤儿快照清理：快照存在但 DB 无记录时允许重试安装 | reviewer2 |
+| S3 | `rollback` 后 DB 与快照目录版本同步 | reviewer2 |
+| S4 | 全部失败时文案改为 `"Batch publish failed: ..."` 而非 `"0 published, N errors"` | worker 集成建议 |
+| S5 | Detail 长文本 `overflow-wrap: anywhere`（field / description / tag） | 前端审查 T2/T4/T5 |
+| S6 | `selected` 回退到 `packages[0]` 时显示提示，而非静默切换 | 前端审查 S1 |
+| S7 | Notice `<div>` 加 `role="alert"` | 前端审查 A2 |
+
+#### 可后续（P2，另开 issue）
+
+| # | 条目 | 来源 |
+|---|------|------|
+| D1 | `create_package` SELECT-then-INSERT 加事务 | reviewer2 |
+| D2 | `adopt_skills` manifest 写入失败回滚 | reviewer2 |
+| D3 | pool2 重构（移除多余连接池） | reviewer2 |
+| D4 | 前端 `Package` 类型补齐 `upstream` 字段 | 前端审查 F1 |
+| D5 | busy 期间加载指示器（spinner） | 前端审查 |
+| D6 | checkbox 触摸目标 ≥44px | 前端审查 R3 |
+| D7 | 包列表键盘导航（ArrowKey） | 前端审查 A3 |
+| D8 | Web UI 实时更新（轮询/SSE） | reviewer2 E1-E6 |
+| D9 | Safari `position: sticky` 兼容性验证 | 本审查 |
+
+---
+
+### 五、总结
+
+**三条红线通过**：中文摘要已可验收（算法确定，work example 覆盖边界）；15 行在合理行高下可实现（但需要具体测量）；npm build 无法替代的验收项已全部识别。
+
+**一条红线告警**：现有验收脚本只测 1440×900，缺少 1366×768。必须增加 M1，否则可能在 14 寸 MacBook Pro（最主流开发机）上发现首屏只有 10-12 行。
+
+**可合并条件**：全部 M1-M10 通过 + S1-S3（数据一致性 P0）修复。其余 S 项和 D 项不阻塞。

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "worker3-coder",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_55de5c6cf050",
+  "status": "completed",
+  "reply": "## 收敛审计结论\n\n### 无重复文件\n\n`crates/skillmgr-core/src/pull.rs` **不存在**于仓库中。全仓搜索（包括 git 未跟踪文件）确认只有一个 pull 实现：`crates/skillmgr-core/src/cloud_pull.rs`。\n\n### 单一公共 API\n\n`lib.rs` 仅有 `mod cloud_pull;` + `pub use cloud_pull::*;`，所有 PullReport/PullConfig/PullManifest 类型在此一个模块中定义，CLI 通过 `core::` 前缀消费，无重复定义。\n\n### 字段命名一致\n\n所有引用均为 `skipped_conflicts`（复数），包括：\n- 结构体定义（`cloud_pull.rs:124`）\n- `is_empty()` 方法（`:139`）\n- `execute_pull` 中的 push（`:401`）\n- 测试断言（`:800-801`）\n- CLI `print_pull_report`（`main.rs:471-473`）\n\n无残留的 `skipped_conflict` 单数形式。\n\n### Build / Test\n\n| 检查 | 结果 |\n|------|------|\n| `cargo build --workspace` | 通过，无 warning |\n| `cargo test --workspace` | 176 passed, 0 failed |\n\n仓库已处于收敛状态，无需变更。",
+  "session_id": "217430da-17a3-415b-bda5-a28a5506f061",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/217430da-17a3-415b-bda5-a28a5506f061.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T11:10:02.045183+00:00"
+}

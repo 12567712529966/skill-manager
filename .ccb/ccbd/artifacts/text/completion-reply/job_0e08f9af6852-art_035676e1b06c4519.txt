@@ -1,0 +1,121 @@
+Let me do a precise comparison of the two files.
+## 最终复核：重复实现与 JSON 字段一致性
+
+### 发现：`pull.rs` 是死代码
+
+```rust
+// lib.rs L16: 仅声明
+mod cloud_pull;       // ✓ 编译
+pub use cloud_pull::*; // ✓ 导出到 crate root
+// 无 mod pull;       // ✗ pull.rs 从未被编译
+```
+
+`pull.rs` (907 行，18 个测试) 不被任何模块声明引用，**不会被编译，是完全的死代码**。同时占据两个位置：
+
+- 如果后续有人添加 `mod pull;`，立即产生 **20+ 个命名冲突**（`PullReport`、`PullError`、`PullManifest`、`PullManifestEntry` 等全部重名）
+- 两个文件的 `PullReport` JSON schema 不同 → 若有人错误导入，JSON 消费者会收到不同结构的输出
+
+---
+
+### 字段级对比：`cloud_pull.rs` (实际使用) vs `pull.rs` (死代码)
+
+| 属性 | cloud_pull.rs (活跃) | pull.rs (死代码) | 问题 |
+|------|---------------------|-------------------|------|
+| conflict 字段名 | `skipped_conflict` | `skipped_conflicts` | 公共 JSON key 不一致 |
+| `dry_run` 字段 | **缺失** | `pub dry_run: bool` | 自动化脚本无法区分 dry-run |
+| entry 类型 | `PullEntry` | `PullFileEntry` | 不同名称，相同结构 |
+| error 类型 | `PullErrorItem { package_id?, message }` | `PullErrorEntry { package_id, target, error }` | 字段名和必需性不同 |
+| helper 方法 | 仅 `is_empty()` | `has_changes()` + `has_errors()` + `has_conflicts()` | 活跃代码少 3 个方法 |
+| `PullError` 枚举 | 含 `Config/FetchFailed/ServerError` 等 HTTP 变体 | 仅 `NoTargets/Io/ManifestJson` | 语义不同 |
+| 测试数量 | 11 个 | 18 个（更全面但未运行） | 死的测试无价值 |
+
+**关键判断：** `pull.rs` 的设计更好（`skipped_conflicts` 复数、`dry_run` 字段、更多 helper），但它是死代码。`cloud_pull.rs` 是活跃代码但设计更差。
+
+---
+
+### P0：必须处理的两项
+
+#### P0-1. `skipped_conflict` 必须改为 `skipped_conflicts`
+
+**位置：** `cloud_pull.rs:120`
+```rust
+pub skipped_conflict: Vec<PullConflict>,  // 单数，与设计文档和 pull.rs 不一致
+```
+
+**影响：** 公共 API 的 JSON 序列化字段名。自动化脚本依赖此字段名。设计文档 (PRD L70) 列出 "skipped-conflict"（带连字符），Serde 默认 camelCase 序列化后 `skipped_conflict` → `"skippedConflict"`，而 `skipped_conflicts` → `"skippedConflicts"`。一旦发布就无法再改。
+
+**修复：** 改为 `pub skipped_conflicts: Vec<PullConflict>`，同步更新所有引用处（L390、L772 等）。
+
+**失败判据：** `skillmgr cloud pull --json | jq '.skippedConflict'` 存在但 `.skippedConflicts` 不存在。或反之。两边必须一致且与 API 文档匹配。
+
+---
+
+#### P0-2. `PullReport` 缺少 `dry_run: bool` 字段
+
+**位置：** `cloud_pull.rs:110-133`
+
+`cloud_pull()` 函数签名接受 `dry_run: bool` 参数，但返回的 `PullReport` 不包含此标识。自动化脚本无法从 JSON 输出判断该 report 来自 dry-run 还是实际执行。
+
+**失败判据：**
+```bash
+skillmgr cloud pull --dry-run --json | jq '.dry_run'
+# 期望 true，实际 null (字段不存在)
+```
+
+**修复：** 给 `PullReport` 添加 `pub dry_run: bool`，并在 `cloud_pull()` 函数中设置。
+
+---
+
+### P1：建议处理
+
+#### P1-1. 删除死代码 `pull.rs`
+
+**理由：**
+- 不编译、不测试、不运行
+- 若后续被激活，产生 20+ 冲突
+- 其测试比活跃代码更好 → 浪费了测试价值
+- 存在误导（其他开发者可能修改错误的文件）
+
+**修复方向（二选一）：**
+- **方案 A：** 删除 `pull.rs`，将其优秀设计（复数 `skipped_conflicts`、`dry_run`、helper 方法）移植到 `cloud_pull.rs`，将其 18 个测试适配后移入 `cloud_pull.rs`
+- **方案 B：** 删除 `cloud_pull.rs` 的 pull 核心逻辑，让 `cloud_pull.rs` 的 `fetch_published_packages()` + config 管理层调用 `pull.rs` 的 `cloud_pull()` 纯函数
+
+方案 A 更简单（改动范围小），方案 B 更干净（职责分离：HTTP 层 vs 纯逻辑层）。
+
+---
+
+#### P1-2. 统一 error entry 类型
+
+**cloud_pull.rs `PullErrorItem`：**
+```rust
+pub package_id: Option<String>,  // 可选
+pub message: String,              // 字段名 "message"
+// 无 target 字段
+```
+
+对比 `pull.rs` 的 `PullErrorEntry`（更完整）：
+```rust
+pub package_id: String,           // 必填
+pub target: String,               // 有 target
+pub error: String,                // 字段名 "error"
+```
+
+活跃代码缺少 `target` 字段，在多个 export target 场景下无法区分错误发生在哪个 target。
+
+---
+
+#### P1-3. 补充 `has_changes()` / `has_errors()` / `has_conflicts()` helper
+
+活跃代码 `cloud_pull.rs` 仅提供 `is_empty()`。CLI 的 `print_pull_report()` (main.rs L428-472) 手动检查每个 Vec 是否为空。添加 helper 方法可简化调用方代码并确保行为一致。
+
+---
+
+### 总结
+
+| # | 严重度 | 问题 | 处理 |
+|---|--------|------|------|
+| P0-1 | P0 | `skipped_conflict` → 应为 `skipped_conflicts` | 重命名字段 |
+| P0-2 | P0 | `PullReport` 缺失 `dry_run: bool` | 添加字段 |
+| P1-1 | P1 | `pull.rs` 死代码，设计优于活跃代码 | 删除并移植 |
+| P1-2 | P1 | `PullErrorItem` 缺少 `target` 字段 | 统一类型 |
+| P1-3 | P1 | 缺少 `has_*()` helper 方法 | 补充方法 |

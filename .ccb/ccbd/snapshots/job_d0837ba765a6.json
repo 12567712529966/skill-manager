@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_d0837ba765a6",
+  "agent_name": "reviewer2-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "e9f06af155dc2fee5f199c4f90a83831adda11eb655d4cdc5e871aabdc5f6240",
+    "last_reply_at": "2026-07-05T10:55:20.869490+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_d0837ba765a6.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T10:55:20.869490+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "All evidence gathered. Here is the final verdict.\n\n---\n\n## Final Adversarial Review — PASS/FAIL\n\n### 1. `/api/published` matches cloud pull expectations — **PASS**\n\n- Cloud pull fetches `GET {server_url}/api/published` (`cloud_pull.rs:324`)\n- Server handler filters to `PackageStatus::Published` only (`server/lib.rs:325-328`)\n- Client-side also filters to `Published + Skill` (`cloud_pull.rs:351-354`) — defense in depth\n- Bearer token sent via `Authorization` header (`cloud_pull.rs:327-328`)\n\n### 2. `PullReport` field consistency (cloud_pull ↔ CLI) — **PASS**\n\n| Field | cloud_pull.rs | CLI main.rs |\n|-------|:---:|:---:|\n| `skipped_conflicts` | L124 (plural) | L471 (plural) |\n| `dry_run: bool` | L129 | used in `print_pull_report` condition |\n| `added/updated/removed/unchanged/errors` | L116-126 | L433-491 all match |\n\n`pull.rs` dead code deleted. No field mismatch.\n\n### 3. Server auth is fail-closed — **PASS**\n\n```rust\n// server/lib.rs:180-187\nlet Some(expected) = token.as_ref().filter(|t| !t.is_empty()) else {\n    return (StatusCode::UNAUTHORIZED, ...).into_response();  // ← REJECTS, not passes\n};\n```\n\nPreviously was `next.run(req).await` (fail-open). Now returns 401.\n\n### 4. `/api/status` is gated — **PASS**\n\nOnly `/api/mode` is exempted at L191-192:\n```rust\nif req.uri().path() == \"/api/mode\" {  // ← ONLY /api/mode, not /api/status\n    return next.run(req).await;\n}\n```\n\n`/api/status` requires a valid Bearer token.\n\n### 5. Cloud local-only endpoints return 403 — **PASS**\n\n`reject_in_cloud` guards at **5 handlers**:\n\n| Handler | Line | 403 in cloud? |\n|---------|:----:|:---:|\n| `project_handler` | L557 | Yes |\n| `settings_put_handler` | L590 | Yes |\n| `settings_discover_targets_handler` | L607 | Yes |\n| `sync_handler` | L614 | Yes |\n| `adopt_handler` | L634 | Yes |\n\n`install_handler` (L377) does NOT have `reject_in_cloud` — **correct**, install is registry management, not a local-machine operation.\n\n### 6. Web UI hides local export actions in cloud mode — **PASS**\n\n```typescript\n// main.tsx:251 — Sync/Adopt/Export Targets buttons gated\n{mode === \"local\" ? (\n  <button onClick={onSync}>Sync</button>\n  <button onClick={onAdopt}>Adopt</button>\n  <button>Export Targets</button>\n) : (\n  <span className=\"cloudHint\">Local export: <code>skillmgr cloud pull</code></span>\n)}\n\n// main.tsx:277 — Export panel gated\n{mode === \"local\" && showExports && ( ... )}\n```\n\nMode detection at L423: `api<{mode}>(\"/api/mode\")` — on failure defaults to `\"local\"` (safe fallback). Discover-targets and project calls fail with 403 in cloud mode, caught gracefully by `.catch(() => ...)`.\n\n---\n\n## Summary\n\n| Check | Verdict |\n|-------|:-------:|\n| `/api/published` ↔ cloud pull | **PASS** |\n| `PullReport` field consistency | **PASS** |\n| Auth fail-closed | **PASS** |\n| `/api/status` gated | **PASS** |\n| Local-only endpoints → 403 | **PASS** |\n| Web UI cloud mode hides local actions | **PASS** |\n\n**6/6 PASS. No P0 or P1 blockers. Ready to merge.**",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_d0837ba765a6.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T10:55:20.869490+00:00"
+    },
+    "finished_at": "2026-07-05T10:55:20.869490+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "All evidence gathered. Here is the final verdict.\n\n---\n\n## Final Adversarial Review — PASS/FAIL\n\n### 1. `/api/published` matches cloud pull expectations — **PASS**\n\n- Cloud pull fetches `GET {server_url}/api/published` (`cloud_pull.rs:324`)...",
+  "updated_at": "2026-07-05T10:55:20.869490+00:00"
+}

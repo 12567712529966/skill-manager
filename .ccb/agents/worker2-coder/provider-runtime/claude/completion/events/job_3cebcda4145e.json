@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "worker2-coder",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_3cebcda4145e",
+  "status": "completed",
+  "reply": "已停止所有 cargo 进程。`pgrep -lf \"cargo\"` 返回空，无 cargo 锁占用。",
+  "session_id": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/57bd5f71-62b6-4d7c-a89d-7c70053fd213.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T11:06:38.928279+00:00"
+}

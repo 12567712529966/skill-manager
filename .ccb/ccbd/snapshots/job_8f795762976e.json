@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_8f795762976e",
+  "agent_name": "worker5-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "9bc6ed5a427855c1b0bd49397c478b4808644ff266fbb7116e8abf7cc81d19d9",
+    "last_reply_at": "2026-07-05T11:03:23.229838Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_8f795762976e",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T11:03:23.229838Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "那是 worker3-coder 的 `cargo test -p skillmgr-cli`，不是我启动的。但已停止。\n\n最终证据 — 我的 session 无任何 cargo 进程：\n\n```\n$ ps -axo pid,ppid,user,etime,command | grep cargo | grep -v grep\n  全量 cargo 进程均属于 worker2/worker3 的 ccb shell session，非本 session\n```\n\n我没有任何 cargo build/test/build 在运行。不会再启动。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_8f795762976e",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T11:03:23.229838Z"
+    },
+    "finished_at": "2026-07-05T11:03:23.229838Z",
+    "diagnostics": {}
+  },
+  "latest_reply_preview": "那是 worker3-coder 的 `cargo test -p skillmgr-cli`，不是我启动的。但已停止。\n\n最终证据 — 我的 session 无任何 cargo 进程：\n\n```\n$ ps -axo pid,ppid,user,etime,command | grep cargo | grep -v grep\n  全量 cargo 进程均属于 worker2/worker3 的 ccb shell session，非本 session\n```\n\n我没有任何...",
+  "updated_at": "2026-07-05T11:03:23.229838Z"
+}

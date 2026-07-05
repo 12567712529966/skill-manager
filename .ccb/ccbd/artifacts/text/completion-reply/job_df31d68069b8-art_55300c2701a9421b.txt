@@ -1,0 +1,111 @@
+Now I have the full architecture. Let me implement.
+Now I need to update all handlers to use `state.config.data_dir` and add the cloud guards. Let me update them in bulk.
+Now add the cloud-mode rejection guards to the three machine-local handlers.
+Now add the published-only handler. Let me find the right insertion point.
+Let me check if the code compiles and existing tests pass.
+All 40 existing tests pass. Now I'll add the cloud mode tests.
+All 52 tests pass. Let me clean up the two warnings.
+All server tests pass. Let me also verify the full workspace is clean.
+完成。以下是交付摘要：
+
+---
+
+## 变更文件
+
+**`crates/skillmgr-server/src/lib.rs`**（单一文件，约 +200/-30 行）
+
+## 架构变更
+
+### 1. Registry Serving Mode
+
+新增 `ServerMode` 枚举（`Local` / `Cloud`）和 `ServerConfig` 结构体：
+
+```rust
+pub struct ServerConfig {
+    pub data_dir: PathBuf,
+    pub mode: ServerMode,
+    pub token: Option<String>,   // cloud mode 时必须提供
+}
+```
+
+公网 API：
+
+| 函数 | 用途 |
+|------|------|
+| `app(data_dir)` | **保持不变** — local mode，向后兼容所有现有测试 |
+| `app_with_config(config)` | 新增 — 支持 local/cloud 双模式 |
+| `serve(data_dir, addr)` | **保持不变** — local mode |
+| `serve_with_config(config, addr)` | 新增 — 云部署入口 |
+
+### 2. Token Authentication（Cloud Mode）
+
+- 认证格式：`Authorization: Bearer <token>`
+- 通过 `axum::middleware::from_fn_with_state` 注入，仅 cloud mode 生效
+- 无 token / token 不匹配 → `401` + `{"error": "unauthorized: valid Bearer token required"}`
+- Local mode 完全不受影响，无中间件注入
+
+### 3. Published Canonical Package Read API
+
+新增 `GET /api/published`：
+- 返回 `core::Package` 数组，仅包含 `status == "published"` 的包
+- Draft 包不返回
+- 不含 machine-local export target state
+- Cloud mode 下同样 token-gated
+- Local mode 下直接可访问
+
+### 4. Machine-Local Operations Blocked（Cloud Mode）
+
+Cloud mode 下以下操作返回 `403`：
+
+| Endpoint | 响应 |
+|----------|------|
+| `POST /api/sync` | `403` — machine-local export targets not applicable |
+| `POST /api/adopt` | `403` — 同上 |
+| `PUT /api/settings` (export targets) | `403` — 同上 |
+
+Local mode 行为完全不变。
+
+## API Contract 摘要
+
+| Method | Path | Local | Cloud |
+|--------|------|-------|-------|
+| GET | `/api/status` | 200 | 200 (token) / 401 |
+| GET | `/api/packages` | 200 | 200 (token) / 401 |
+| GET | `/api/published` | 200 | 200 (token) / 401 |
+| POST | `/api/sync` | 200/400 | **403** |
+| POST | `/api/adopt` | 200/400 | **403** |
+| PUT | `/api/settings` | 200/400 | **403** |
+| 所有其他 `/api/*` | 现有行为 | token-gated | 200 (token) / 401 |
+
+## 测试结果
+
+```
+workspace: 172 passed, 0 failed
+  - skillmgr-core: 120 passed
+  - skillmgr-server: 52 passed (40 existing + 12 new cloud-mode tests)
+cargo fmt --check: clean
+```
+
+新增 12 个测试覆盖：
+
+| 测试 | 验证内容 |
+|------|---------|
+| `cloud_unauthorized_no_token_401` | 无 token → 401 |
+| `cloud_unauthorized_wrong_token_401` | 错误 token → 401 |
+| `cloud_authorized_correct_token_200` | 正确 token → 200 |
+| `cloud_token_gates_all_api_endpoints` | 9 个 API endpoints 全部被 gate |
+| `published_endpoint_excludes_drafts` | `/api/published` 不泄露 draft |
+| `published_endpoint_cloud_with_token` | cloud + token 可访问 published |
+| `published_endpoint_cloud_requires_token` | cloud 无 token → 401 |
+| `cloud_sync_returns_403` | cloud sync → 403 |
+| `cloud_adopt_returns_403` | cloud adopt → 403 |
+| `cloud_settings_put_returns_403` | cloud settings PUT → 403 |
+| `local_mode_sync_not_blocked` | local sync → 200（未被误杀） |
+| `local_mode_settings_put_not_blocked` | local settings → 200 |
+
+## 风险
+
+1. **CLI 未集成 cloud options**：当前 `skillmgr-cli serve` 只传 `data_dir` 和 `addr`，无 `--cloud` / `--token` 参数。Cloud mode 目前仅可通过代码调用 `serve_with_config()`。需要在 CLI 添加 `--mode cloud --token <T>` 参数。
+2. **token 明文传递**：当前从 config/env 读取，传输层依赖 TLS（生产部署时应在反向代理层终止 TLS）
+3. **单 token**：无多用户/细粒度权限，符合第一版设计
+4. **Doc-test 已知问题**：`cargo test --doc -p skillmgr-server` 因 rustdoc 链接环境问题失败，与本次改动无关（只影响 doc test，不影响 `--lib` 和 `--test` 测试）

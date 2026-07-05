@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "worker2-coder",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_3969d25c96fc",
+  "status": "completed",
+  "reply": "无残留进程。P0 四项全部已修，56 tests 全过（含 13 cloud tests）：\n\n- **fail-closed**: 空 token → 401 `WWW-Authenticate: Bearer` ✅\n- **全 gate**: `/api/mode` 已从白名单移除，所有 `/api/*` 统一 auth ✅\n- **project reject**: `reject_in_cloud` 第 557 行 ✅\n- **discover-targets reject**: `State` + `reject_in_cloud` 第 606-608 行 ✅\n\n无阻塞。",
+  "session_id": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/57bd5f71-62b6-4d7c-a89d-7c70053fd213.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T11:01:48.151622+00:00"
+}

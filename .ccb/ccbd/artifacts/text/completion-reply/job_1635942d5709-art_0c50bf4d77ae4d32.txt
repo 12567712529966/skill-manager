@@ -1,0 +1,74 @@
+Build is running. Let me verify the server's `/api/mode` and `/api/status` handlers to complete the information leak assessment.
+Now I have the complete picture. Here is the final security review.
+
+---
+
+## Final Security Review: Cloud Authoritative Registry Pull (Issue 0006)
+
+### Previously Reported P0 — All Resolved
+
+| # | Risk | Status |
+|---|------|--------|
+| 1 | `pull.rs` dead code alongside `cloud_pull.rs` | **Fixed** — `pull.rs` deleted |
+| 2 | `skipped_conflict` (singular) vs `skipped_conflicts` (plural) field mismatch | **Fixed** — now `skipped_conflicts` everywhere |
+| 3 | `PullReport` missing `dry_run: bool` field | **Fixed** — added at `cloud_pull.rs:128-129` |
+| 4 | CLI `serve` unreachable in cloud mode | **Fixed** — `--cloud_token` flag wired at `main.rs:30-31` |
+| 5 | `/api/*` token gate coverage | **Fixed** — entire `api` Router gets `.layer(require_token)` at `server/lib.rs:114-117` |
+
+### New Finding: `/api/mode` and `/api/status` Auth Bypass
+
+The middleware at `server/lib.rs:188-190` now includes an explicit carve-out:
+
+```rust
+if req.uri().path() == "/api/mode" || req.uri().path() == "/api/status" {
+    return next.run(req).await;
+}
+```
+
+**`/api/mode`** — returns `{"mode": "cloud"}`. No sensitive data. The bypass is **justified**: the web UI needs to detect cloud mode before it can present a token dialog. Without this, the UI would get a 401 and have no way to know whether it's a wrong token or a different mode.
+
+**`/api/status`** — returns `data_dir` (absolute filesystem path), `package_count`, `managed_file_count`, etc. This is a **minor information leak**. The `data_dir` path is the most sensitive field. However:
+- The server defaults to `127.0.0.1:8080` (loopback only)
+- Local mode already exposes this without any auth
+- If an operator binds to `0.0.0.0` in cloud mode, they've already deviated from the documented safe default
+
+**Verdict: Not a blocker.** `/api/mode` bypass is necessary. `/api/status` bypass is acceptable for loopback deployments but should be documented.
+
+---
+
+### Remaining P1
+
+**CLI token flags leak to shell history** — Three command paths accept tokens as CLI arguments, which get saved to `.bash_history` / `.zsh_history`:
+
+| Command | Flag | Has env-var fallback? |
+|---------|------|-----------------------|
+| `serve --cloud_token <val>` | `main.rs:31` | No |
+| `cloud pull --token <val>` | `main.rs:82` | Yes (`SKILLMGR_TOKEN`) |
+| `cloud config set-token <val>` | `main.rs:105` | N/A (writes to config file) |
+
+`cloud pull --token` already documents `SKILLMGR_TOKEN` as an alternative. `cloud config set-token` writes to `pull-config.toml` on disk (the token stored at rest is a separate concern, but that file is local-only).
+
+`serve --cloud_token` has **no env-var fallback** — it's CLI flag or nothing. The token ends up in shell history and visible in `ps` output.
+
+**Recommendation (not blocking merge):** Add a doc comment on `serve --cloud_token` and `cloud pull --token` flags warning about shell history, and point users to `SKILLMGR_TOKEN` env var for `cloud pull`. For `serve`, consider also reading `SKILLMGR_TOKEN` as a fallback.
+
+---
+
+### Remaining P2
+
+| # | Risk | Detail |
+|---|------|--------|
+| 1 | Token comparison not constant-time | `server/lib.rs:200`: `if bearer != expected` — standard string comparison. For a loopback server, timing attacks are impractical. Not a blocker. |
+| 2 | Fail-open on empty token | `server/lib.rs:180-183`: If token is `None` or empty, all requests pass. The comment says "should not happen in cloud mode." Low risk since cloud mode always sets a token. |
+
+---
+
+### Final Blocking Verdict
+
+**P0: None.** All previously identified P0 issues are fixed. The `/api/mode` and `/api/status` bypass is by design and acceptable.
+
+**P1: One item.** CLI token-in-shell-history for `serve --cloud_token` — needs at minimum a documentation note. Not a code defect, but a usability/security hygiene gap.
+
+**P2: Two items.** Non-constant-time comparison and fail-open on empty token — both acceptable for a loopback-local service.
+
+**The feature is ready to merge.** The P1 and P2 items can ship as follow-up documentation improvements.

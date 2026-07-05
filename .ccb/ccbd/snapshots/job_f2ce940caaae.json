@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_f2ce940caaae",
+  "agent_name": "worker5-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "daf61f1996adce4e366582d59f0c6e512dfa2a1e234d70f090c2d6c5a87378b2",
+    "last_reply_at": "2026-07-05T06:34:22.123304+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-runtime/claude/completion/events/job_f2ce940caaae.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 6,
+      "updated_at": "2026-07-05T06:34:22.123304+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "## 全量回归：16/16 通过\n\n### Build\n`npm run build` — **PASS** (tsc + vite, 1.28s)\n\n### 2560×1440 大屏\n| R1 | main/viewport ≥ 0.70 | **0.703** (1800/2560px) |\n| R2 | detail panel ≥ 420px | **661px** |\n| R3 | summary 列 ≥ 300px | **525px** |\n| R4 | layout 填充率 ≥ 0.85 | **1.000** |\n\n### 1366×768 行密度\n| R5 | ≥15 行可见 | **21/50** |\n| R6 | 行高 ≤ 28px | **25px** |\n| R7 | action bar 在视口内 | bottom=124 (limit 750) |\n\n### 1024×768 中宽断点\n| R13 | summary ≥ 180px | **207px** |\n| R14 | 无横向 overflow | scroll=1024, client=1024 |\n| R15 | detail 完全可见 | y=162, bottom=612 (limit 750) |\n| R16 | 双列未塌陷 | list.y=detail.y=162, delta=0 |\n\n### 1440×900 detail/batch\n| R8 | 底部行 detail 可见 | detail.y=162, action.y=376 |\n| R9 | checkbox 不切换 detail | before=true, after=true |\n| R10 | 行点击更新 detail | visible=true |\n\n### 420×800 窄屏\n| R11 | 无横向滚动 | scroll=420, client=420 |\n| R12 | 按钮 ≥ 44px | min=44px (Refresh), 0 failures |\n\n截图：`/tmp/regression_{2560x1440,1366x768,1024x768,1440x900,420x800}.png`。Serve PID 已安全清理。无失败项。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-runtime/claude/completion/events/job_f2ce940caaae.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 6,
+      "updated_at": "2026-07-05T06:34:22.123304+00:00"
+    },
+    "finished_at": "2026-07-05T06:34:22.123304+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "## 全量回归：16/16 通过\n\n### Build\n`npm run build` — **PASS** (tsc + vite, 1.28s)\n\n### 2560×1440 大屏\n| R1 | main/viewport ≥ 0.70 | **0.703** (1800/2560px) |\n| R2 | detail panel ≥ 420px | **661px** |\n| R3 | summary 列 ≥ 300px | **525px** |\n| R4 | lay...",
+  "updated_at": "2026-07-05T06:34:22.123304+00:00"
+}

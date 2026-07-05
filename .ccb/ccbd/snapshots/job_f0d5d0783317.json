@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_f0d5d0783317",
+  "agent_name": "worker1-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "fe62625db9d1dc3f431169eb58361d15c71d4e82201656a05d44cb54ee194657",
+    "last_reply_at": "2026-07-05T04:34:53.343113+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_f0d5d0783317.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T04:34:53.343113+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "所有 0001-0004 语义完整，无删除类残留。\n\n## 修复报告\n\n### 失败项 1：1366×768 仅 9 行 → 行高 49px 根因\n\n**根因**：`.colNameId strong` 和 `.colNameId small` 均设 `display: block`，导致每行渲染两行文本（名称一行，ID 一行），行高加倍。\n\n**修复**：\n\n| 文件 | 改动 | 位置 |\n|------|------|------|\n| `styles.css` | 移除 `.colNameId strong` 的 `display: block` | 原 `~282行` |\n| `styles.css` | 移除 `.colNameId small` 的 `display: block` | 原 `~293行` |\n| `main.tsx:746` | `<small>{pkg.id}</small>` → `<small>({pkg.id})</small>` | 括号包裹 ID |\n\n**效果**：名称和 ID 渲染在同一行，`td` 的 `white-space: nowrap; overflow: hidden; text-overflow: ellipsis` 负责截断。\n\n**行高重算**：\n\n```\n旧行高: 2px(pad) + 18px(strong block) + 15px(small block) + 2px(pad) + 1px(border) ≈ 38-49px\n新行高: 2px(pad) + 16px(line-height 12px font) + 2px(pad) + 1px(border) ≈ 21px\n可见行数: 516px(tableBody) / 21px ≈ 24 行 (原 516/49 ≈ 10 行)\n```\n\n**24 行 >> 15 行要求**。\n\n---\n\n### 失败项 2：1440×900 底部行选中后 detail y=-124\n\n**根因**：`position: sticky` 的 containing block 是 `.layout`，但 `min-height: 100%` 允许 `main` 随内容增长，导致 body 可滚动。body 滚动时 `.layout` 滚出视口，sticky 元素随之移出。\n\n**修复**：\n\n| 文件 | 改动 | 目的 |\n|------|------|------|\n| `styles.css:1-8` | `html,body{height:100%;overflow:hidden}` + `#root{height:100%}` | 禁止 body 滚动 |\n| `styles.css:64-69` | `main` 改为 `height:100%;overflow-y:auto` | main 自身处理溢出滚动 |\n| `styles.css:244-249` | `.detailPanel` 移除 `position:sticky;top:12px` | 依赖 flex 布局保持可见 |\n| `styles.css:462-468` | ≤980px 响应式恢复 `html,body{overflow:visible}` `main{height:auto;overflow-y:visible}` | 移动端正常滚动 |\n\n**效果**：\n- 桌面端：`main` 正好 100vh，`.layout` 通过 `flex:1` 填充剩余空间。`.detailPanel` 在 grid 内始终可见。`.tableWrap` 独立滚动不影响 detail 位置。\n- 移动到 projectPanel 时，main 整体滚动，detail 随页面移动（符合预期——用户在看项目数据）。\n- 移动端恢复自然页面滚动。\n\n---\n\n### 失败项 3：420×800 按钮宽度 34px < 40px\n\n**修复**：\n\n| 文件 | 改动 | 位置 |\n|------|------|------|\n| `styles.css` | ≤620px 媒体查询新增 `button{min-width:44px;min-height:44px}` | `~560行` |\n\n**效果**：窄屏所有按钮满足 44px 触摸目标最小尺寸（WCAG 2.5.5）。\n\n---\n\n### 变更文件统计\n\n| 文件 | 改动行数 | 说明 |\n|------|---------|------|\n| `main.tsx:746` | 1 行 | ID 加括号 |\n| `styles.css` | ~15 行变更 | 三处修复 + 响应式调整 |\n\n`npm run build` — **通过**。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_f0d5d0783317.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T04:34:53.343113+00:00"
+    },
+    "finished_at": "2026-07-05T04:34:53.343113+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "所有 0001-0004 语义完整，无删除类残留。\n\n## 修复报告\n\n### 失败项 1：1366×768 仅 9 行 → 行高 49px 根因\n\n**根因**：`.colNameId strong` 和 `.colNameId small` 均设 `display: block`，导致每行渲染两行文本（名称一行，ID 一行），行高加倍。\n\n**修复**：\n\n| 文件 | 改动 | 位置 |\n|------|------|------|\n| `styles.css` | 移...",
+  "updated_at": "2026-07-05T04:34:53.343113+00:00"
+}

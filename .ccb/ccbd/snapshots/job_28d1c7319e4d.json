@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_28d1c7319e4d",
+  "agent_name": "worker5-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "ca1995aca4ef0455bf6c2a69855e138865f1fa60cde2c67d0c1f533aa617a9b3",
+    "last_reply_at": "2026-07-05T06:29:28.712113Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_28d1c7319e4d",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T06:29:28.712113Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "等待 worker1 完成大屏实现后执行回归。`/tmp/regression_ui.mjs` 已就绪，12 个检查项覆盖 4 个 viewport，随时可以触发。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_28d1c7319e4d",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T06:29:28.712113Z"
+    },
+    "finished_at": "2026-07-05T06:29:28.712113Z",
+    "diagnostics": {}
+  },
+  "latest_reply_preview": "等待 worker1 完成大屏实现后执行回归。`/tmp/regression_ui.mjs` 已就绪，12 个检查项覆盖 4 个 viewport，随时可以触发。",
+  "updated_at": "2026-07-05T06:29:28.712113Z"
+}

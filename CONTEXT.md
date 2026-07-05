@@ -132,6 +132,34 @@ _Avoid_: Web-only platform
 A browser-based management interface backed by the local registry.
 _Avoid_: Deferred UI, Cloud SaaS
 
+**Skill Operations Workbench**:
+The desired product posture for the Local Web UI: a task-focused workspace for importing, understanding, publishing, syncing, and checking skills in batches.
+_Avoid_: Form dashboard, static package viewer
+
+**Batch Skill Management**:
+The primary Web UI workflow where a user imports multiple skills, quickly understands what each skill does, selects skills to publish, syncs them to agent clients, and checks the result.
+_Avoid_: One-package-at-a-time browsing
+
+**Pinned Workbench Action Bar**:
+A top-level, always-visible action area in the Skill Operations Workbench for high-frequency operations such as install, search/filter, publish selected, sync, adopt, and export target access.
+_Avoid_: Tools buried below the package list
+
+**Skill Table View**:
+A dense package list optimized for scanning and batch action, with columns such as selection, name, plain-language summary, status, source/category, and version.
+_Avoid_: Tall card list
+
+**Plain-Language Skill Summary**:
+A short Chinese, user-facing explanation of what a skill is for, shown before raw metadata or SKILL.md content.
+_Avoid_: Raw frontmatter as the primary explanation
+
+**Sticky Skill Detail Pane**:
+A detail pane that stays visible beside the package list and keeps the selected skill's summary, metadata, and actions in view while the raw skill content scrolls independently.
+_Avoid_: Page-level scrolling that separates the selected row from its details
+
+**Workbench Usability Slice**:
+The first Web UI improvement slice for the Skill Operations Workbench. It improves layout, scanning, summary, and batch actions without adding skill content editing, persisted summaries, server-side pagination, or new sync semantics.
+_Avoid_: Full product redesign
+
 **Local Web Server**:
 A loopback HTTP server that exposes the local Web UI and registry API.
 _Avoid_: Hosted service
@@ -155,6 +183,66 @@ _Avoid_: Service
 **Local Registry Store**:
 The local persistent storage for registry metadata and package snapshots.
 _Avoid_: Cloud database
+
+**Cloud Registry Store**:
+A server-hosted registry data directory that acts as the authoritative storage for registry metadata and package snapshots.
+_Avoid_: File share, backup copy
+
+**Authoritative Registry**:
+The single writeable system of record for package lifecycle, metadata, versions, and imported snapshots.
+_Avoid_: Sync peer, replica
+
+**Registry Write Operation**:
+An operation that changes registry-owned package lifecycle, metadata, versions, snapshots, or search/index state.
+_Avoid_: Local export, pull
+
+**Local Export Replica**:
+A machine-local materialization of published skills into agent-client export targets, derived from the authoritative registry.
+_Avoid_: Local registry copy, backup registry
+
+**Cloud Web UI**:
+A browser-based management interface backed by the cloud registry store rather than a machine-local registry store.
+_Avoid_: SaaS, local Web UI
+
+**Registry Serving Mode**:
+The runtime posture of the `skillmgr serve` binary, such as local mode for machine-local registry management or cloud mode for authoritative registry management.
+_Avoid_: Separate product, separate daemon
+
+**Machine-Local Export Operation**:
+An operation that reads registry-managed package data and mutates files or configuration on one user's machine, such as local sync, adoption, export target configuration, or cloud pull.
+_Avoid_: Cloud registry management operation
+
+**Cloud Pull**:
+The client-side process of fetching published skills from the authoritative registry over HTTP and exporting them into local agent-client targets.
+_Avoid_: Data directory sync, registry clone
+
+**Full Published Pull**:
+A cloud pull mode that exports every published package from the authoritative registry to the local machine's configured agent-client targets.
+_Avoid_: Project-specific pull
+
+**Pull Manifest**:
+A machine-local record of files written by cloud pull so future pulls can update managed files without overwriting unmanaged local files.
+_Avoid_: Cloud sync manifest, server manifest
+
+**Machine-Local Pull Configuration**:
+Configuration stored on one client machine that tells cloud pull which authoritative registry to read from and which export targets to write.
+_Avoid_: Cloud registry configuration, project registry declaration
+
+**Pull Report**:
+The human-readable or machine-readable result of a cloud pull run, including files added, updated, removed, unchanged, skipped due to conflicts, and errors.
+_Avoid_: Sync log only
+
+**Cloud API Authentication**:
+The access control required before a remote client can read or mutate the cloud registry API.
+_Avoid_: Public API, anonymous Web UI
+
+**Single-Token Cloud Authentication**:
+The first cloud authentication model where one server-configured token authorizes cloud registry management and cloud pull requests.
+_Avoid_: User accounts, role-based access control
+
+**Reverse Proxy Protection**:
+An infrastructure-level HTTPS and authentication layer in front of the cloud web server.
+_Avoid_: Bare public bind
 
 **Project Registry Declaration**:
 A project file that declares which registry-managed packages and versions apply to the project.
@@ -197,14 +285,38 @@ _Avoid_: Nice-to-have command
 - A **Skill** can be synced through **Local Sync** for one or more **Agent Clients**.
 - **Local Sync** updates and removes **Managed Local Files** but does not modify **Unmanaged Local Files**.
 - **Adoption** can turn existing local files into registry-managed packages.
+- An **Authoritative Registry** owns **Registry Write Operations**.
+- A **Local Export Replica** is derived from an **Authoritative Registry** and does not perform **Registry Write Operations**.
+- The first **Cloud Pull** workflow is a **Full Published Pull** rather than a project-specific pull.
+- **Cloud Pull** exports **Published Skill Versions**, not **Draft Skill Versions**.
+- **Cloud Pull** fetches canonical package data from the **Authoritative Registry** and uses local **Client Adapters** to create **Exported Skills**.
+- **Cloud Pull** may update or remove files recorded in the **Pull Manifest**, including files whose package is no longer published by the **Authoritative Registry**, but it reports conflicts instead of overwriting **Unmanaged Local Files**.
+- **Cloud Pull** is configured by **Machine-Local Pull Configuration**, not by copying cloud registry configuration.
+- **Cloud Pull** writes to explicitly configured **Export Targets** and may be limited to one target for a single run.
+- A **Cloud Web UI** does not perform **Machine-Local Export Operations**.
+- The same `skillmgr serve` binary can run different **Registry Serving Modes**.
+- The first **Cloud API Authentication** model is **Single-Token Cloud Authentication**.
+- In cloud **Registry Serving Mode**, registry APIs require **Cloud API Authentication**.
+- The first cloud workflow treats client machines as consumers through **Cloud Pull**, not as upload or push sources.
+- Cloud rollback is a **Registry Write Operation** on the **Authoritative Registry**; client machines observe it through later **Cloud Pull** runs.
 - A **Rust Core** provides shared registry behavior for the CLI and **Local Web UI**.
 - The Rust implementation is split into focused **Workspace Crates** for core behavior, CLI entrypoints, and local server behavior.
 - A **CLI-First Platform** provides command-line installation, search, adoption, publishing, and synchronization workflows.
 - The first release exposes **Core CLI Commands** for initialization, installation, listing, search, publishing, adoption, synchronization, status reporting, and serving the local Web UI.
 - A **Local Web UI** ships in the MVP through a **Local Web Server** and manages the same local registry through the shared core.
+- The **Local Web UI** should act as a **Skill Operations Workbench** for **Batch Skill Management**, not just a static viewer for one package at a time.
+- The **Skill Operations Workbench** should use a **Pinned Workbench Action Bar**, **Skill Table View**, **Plain-Language Skill Summary**, and **Sticky Skill Detail Pane** as its default management layout.
+- The first implementation should be a **Workbench Usability Slice**: keep existing backend behavior, do not add skill content editing, do not persist plain-language summaries, keep filtering client-side, and limit batch operations to publish and mark-draft actions that match existing APIs.
 - A **Web Frontend** is built as static assets and served by the **Local Web Server**.
 - A **Local API** exposes registry operations to the **Web Frontend** while reusing the **Rust Core**.
 - A **Local Registry Store** keeps package metadata, versions, sync state, and imported snapshots on the user's machine.
+- A **Cloud Registry Store** keeps package metadata, versions, sync state, and imported snapshots on a Linux server when using cloud deployment mode.
+- An **Authoritative Registry** is the only writable registry store for cloud deployment mode.
+- A **Cloud Web UI** manages the **Authoritative Registry**.
+- A **Cloud Pull** reads published skill packages from the **Authoritative Registry** and writes a **Local Export Replica**.
+- A **Pull Manifest** belongs to one user machine and must not be shared from the cloud registry store.
+- **Cloud API Authentication** should protect both read and write cloud API access.
+- **Reverse Proxy Protection** should terminate HTTPS and add an outer authentication layer before traffic reaches the cloud web server.
 - A **Project Registry Declaration** records project package choices without storing the full registry in the project.
 - **Target Discovery** may suggest an **Export Target**, but **Local Sync** writes only to configured export targets.
 - **Skill Search** may use a **Vector Backend** for semantic retrieval.

@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_28696d8e21b2",
+  "agent_name": "worker5-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "90b9e264369790ec8b99fa21b9f124612202cc71c33ffb18abb41e4358387565",
+    "last_reply_at": "2026-07-05T10:58:43.398142+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-runtime/claude/completion/events/job_28696d8e21b2.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T10:58:43.398142+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "## 第一轮只读集成检查 — 全部 PASS\n\n| # | 优先级 | 检查项 | 结果 | 证据 |\n|---|--------|--------|------|------|\n| P0-1 | P0 | `pull.rs` 残留 | PASS | 文件不存在 |\n| P0-2 | P0 | `skipped_conflict` (单数) 残留 | PASS | 仅 `skipped_conflicts` (复数)，4 处引用 |\n| P0-3 | P0 | cloud_pull 使用 `/api/published` | PASS | `cloud_pull.rs:324` — `format!(\"{base}/api/published\")` |\n| P0-4 | P0 | `serve --cloud-token` CLI | PASS | `main.rs:31,166-171` — flag 定义 + 调用 `serve_with_config(ServerMode::Cloud)` |\n| P0-5 | P0 | token 空 → 401 fail-closed | PASS | `server/lib.rs:1806` — `cloud_unauthorized_empty_token_401` 测试 |\n| P0-6 | P0 | PullReport `dry_run` 字段 | PASS | `cloud_pull.rs:129` — `pub dry_run: bool` |\n| P1-7 | P1 | project cloud 403 | PASS | `server/lib.rs:2009` — `cloud_project_returns_403` 测试；handler line 557 调用 `reject_in_cloud()` |\n| P1-8 | P1 | discover-targets cloud 403 | PASS | `server/lib.rs:1997` — `cloud_discover_targets_returns_403` 测试；handler line 607 调用 `reject_in_cloud()` |\n\n无失败项。无需要修改的代码。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-runtime/claude/completion/events/job_28696d8e21b2.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T10:58:43.398142+00:00"
+    },
+    "finished_at": "2026-07-05T10:58:43.398142+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "## 第一轮只读集成检查 — 全部 PASS\n\n| # | 优先级 | 检查项 | 结果 | 证据 |\n|---|--------|--------|------|------|\n| P0-1 | P0 | `pull.rs` 残留 | PASS | 文件不存在 |\n| P0-2 | P0 | `skipped_conflict` (单数) 残留 | PASS | 仅 `skipped_conflicts` (复数)，4 处引用 |\n| P0-3 | P0 | cloud_p...",
+  "updated_at": "2026-07-05T10:58:43.398142+00:00"
+}

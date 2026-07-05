@@ -1,0 +1,166 @@
+## 1366×768 首屏容量审查方法
+
+基于 worker1 已返工的布局（metrics/filters 已压缩为单行 flex，actionBar ≤64px 约束，表行已降至 35px），以下是审查公式。
+
+---
+
+### 一、表行可见数计算公式
+
+```
+visible_rows = floor( (viewport_height - chrome_height - panel_overhead) / row_height )
+```
+
+#### 1.1 行高 `row_height`（从 CSS 提取）
+
+```
+row_height = td_padding_top + td_padding_bottom
+           + name_strong_font × k(Inter_line_height_ratio)
+           + name_small_font × k(Inter_line_height_ratio)
+           + border_bottom_width
+```
+
+**当前 CSS 值代入**（`styles.css:245-251, 280-294`）：
+
+| 变量 | CSS 来源 | 当前值 |
+|------|----------|--------|
+| `td_padding` | `.skillTable td { padding: 3px 10px }` | 3+3 = 6px |
+| `strong_font` | `.colNameId strong { font-size: 12px }` | 12px |
+| `small_font` | `.colNameId small { font-size: 10px }` | 10px |
+| `k` (Inter ratio) | `:root { font-family: Inter... }` line-height:normal ≈ 1.25 | 1.25 |
+| `border` | `.skillTable tbody tr { border-bottom: 1px solid }` | 1px |
+
+```
+当前 row_height ≈ 6 + 12×1.25 + 10×1.25 + 1 = 6 + 15 + 12.5 + 1 = 34.5px → 取 35px
+```
+
+**审查时**：从浏览器 DevTools Computed 面板读一行 `<tr>` 的实际 `height`，替代估算。
+
+#### 1.2 面板开销 `panel_overhead`
+
+| 元素 | CSS 来源 | 当前值 |
+|------|----------|--------|
+| panel padding-top | `.panel { padding: 16px }` | 16px |
+| panelHeader | `h2 font-size: 16px × 1.25` + `margin-bottom: 14px` | 20 + 14 = 34px |
+| thead | `th padding: 4+3` + `th font-size: 10px × 1.25` + `border-bottom: 2px` | 7 + 12.5 + 2 = 21.5px |
+| panel padding-bottom | （不计入，行高已含最后一行 border） | 0 |
+
+```
+panel_overhead ≈ 16 + 34 + 21.5 = 71.5px
+```
+
+#### 1.3 页面 chrome 高度 `chrome_height`
+
+**页面 DOM 顺序**（`main.tsx:577-701`）：`topbar` → `notice(条件)` → `metrics` → `WorkbenchActionBar` → `filters(条件)` → `layout`
+
+| 元素 | CSS 来源 | 当前值 | 条件 |
+|------|----------|--------|------|
+| main padding-top | `main { padding: 24px }` | 24px | 始终 |
+| topbar | h1 28px×1.2≈34px + 内部无 margin | 34px | 始终 |
+| notice | `margin-top:18 + padding:12+12 + text~16` | 58px | notice 非空时 |
+| actionBar | `padding:6+6 + border:2 + 2行×30 + gap:6 + margin-bottom:10` | **90px** | 始终 |
+| metrics | `margin:10+10 + content~17` | 37px | 始终 |
+| filters | `margin-bottom:10 + content~26` | 36px | 有 category/tag 时 |
+
+```
+chrome_best  = 24 + 34 + 90 + 37       = 185px  (无 notice, 无 filters)
+chrome_worst = 24 + 34 + 58 + 90 + 37 + 36 = 279px
+```
+
+#### 1.4 代入计算
+
+**1366×768 macOS Chrome viewport ≈ 695px**：
+
+| 场景 | chrome | 可用 = 695 - chrome - 71 | 行数 = 可用 / 35 | 结果 |
+|------|--------|--------------------------|-------------------|------|
+| 最佳（无 notice/filters） | 185px | 439px | 12.5 | **12 行** |
+| 典型（无 notice，有 filters） | 221px | 403px | 11.5 | **11 行** |
+| 最差（有 notice + filters） | 279px | 345px | 9.8 | **9 行** |
+
+#### 1.5 失败判据
+
+```
+15 行需求 = 15 × 35 + 71 = 596px  (仅 layout 区域)
+chrome + 596 > viewport  →  FAIL
+```
+
+**当前判定**：三场景均 **FAIL**。最佳场景差 596 - 439 = **157px**，约 4.5 行缺口。
+
+---
+
+### 二、摘要列宽审查
+
+```
+listPanel 最小宽度 = 620px  (.layout grid minmax(620px, 1.4fr))
+panel 水平 padding  = 16+16 = 32px
+table 可用宽度      = 620 - 32 = 588px
+
+固定列宽：
+  colCheck   30px
+  colNameId  17% × 588 = 100px
+  colStatus  80px
+  colSource  15% × 588 = 88px
+  colVersion 70px
+  ─────────────────────
+  固定列合计           368px
+
+colSummary = 588 - 368 = 220px
+```
+
+**判定**：220px ≥ 100px → **PASS**。
+
+**失败条件**：当 listPanel < 474px 时摘要列跌破 100px（`(474-32) × (1 - 0.17 - 0.15) - 30 - 80 - 70 = 100px`）。但 grid 有 `minmax(620px, ...)` 保底，窄屏时触发 `@media (max-width: 980px)` 改为单列 `minmax(0, 1fr)`，此时需重算。
+
+**窄屏重算**（`@media max-width:980px` 下单列布局）：
+
+| 视口宽 | table 可用 | 摘要列 | ≥100px? |
+|--------|-----------|--------|---------|
+| 980px | 980 - 48(main) - 32(panel) = 900px | 900 × 0.68 - 180 = 432px | PASS |
+| 768px | 768 - 32 - 32 = 704px | 704 × 0.68 - 180 = 299px | PASS |
+| 620px | 620 - 32 - 32 = 556px | 556 × 0.68 - 180 = 198px | PASS |
+| 360px | 360 - 32 - 32 = 296px | 296 × 0.68 - 180 = 21px | **FAIL** |
+
+360px 视口摘要列仅 21px，需 `overflow-x: auto`（`.tableWrap` 已有）保证可横滚阅读。
+
+---
+
+### 三、审查清单（返工完成后执行）
+
+**步骤 1 — 实测行高**：
+```
+DevTools → 选中任一行 <tr> → Computed → height: __px
+```
+用实测值替换估算的 35px。
+
+**步骤 2 — 实测 chrome**：
+```
+DevTools → 选中 .layout → 查看其上所有 sibling 元素的 margin-box 高度之和
+```
+用实测值替换公式中的 chrome_height。
+
+**步骤 3 — 代入公式**：
+```
+visible = floor((695 - measured_chrome - measured_panel_overhead) / measured_row_height)
+visible >= 15 → PASS
+visible < 15  → FAIL，缺口 = (15 - visible) × row_height px
+```
+
+**步骤 4 — 摘要列**：
+```
+DevTools → 选中 .colSummary <th> → Computed → width
+width >= 100 → PASS
+```
+
+**步骤 5 — 窄视口**：
+```
+DevTools → 设为 360×640 → 检查 .tableWrap 是否有水平滚动条
+有滚动条 + 无文字重叠 → PASS
+```
+
+### 四、失败后的修复方向（不改文件，仅建议）
+
+| 缺口 | 方案 | 代价 |
+|------|------|------|
+| ≤35px（1 行） | td padding `3px → 2px` | 可读性轻微下降 |
+| ≤70px（2 行） | name/id 合并单行 `name (id)` | 信息密度变化 |
+| ≤105px（3 行） | 合并单行 + panel padding `16→10` | 面板呼吸感减弱 |
+| >105px | 接受需要滚动，标注为已知局限 | 违反 15 行硬指标 |

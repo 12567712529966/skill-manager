@@ -1,0 +1,103 @@
+---
+
+## 最终验收执行计划
+
+### 前置条件
+
+- worker1 完成 0001 (Action Bar) + 0002 (Table View)
+- worker3 完成 0003 (Detail Pane) + 0004 (Batch Polish)
+- `npm run build` 通过
+- `cargo build --workspace` 通过
+
+### 执行脚本（一次性写入 `/tmp/verify_ui.mjs`）
+
+```
+执行流程:
+  npm run build
+    → cargo serve & (记录 PID)
+      → curl 存活检查 (200)
+        → node /tmp/verify_ui.mjs   ← 三步 viewport，18 检查点
+          → kill $(cat /tmp/skillmgr_serve.pid)
+```
+
+### 检查点矩阵（18 项）
+
+#### 1366×768 — 笔记本首屏（5 项）
+
+| # | Issue | 检查点 | 选择器 (fallback 链) | 断言 |
+|---|-------|--------|---------------------|------|
+| 1 | 0001 | Install 入口可见 | `[data-testid="action-install"] input, form:has(h2:has-text("Install")) input` | `boundingBox().bottom ≤ 700` |
+| 2 | 0001 | Search/Filter 可见 | `[data-testid="action-search"] input, input[placeholder*="Filter by name"]` | 同上 |
+| 3 | 0001 | Publish Selected 可见 | `button:has-text("Publish Selected")` | 同上 |
+| 4 | 0001 | Sync + Adopt 可见 | `button:has-text("Sync")`, `button:has-text("Adopt")` | 同上 |
+| 5 | 0001 | Export Targets 入口可见(非大卡片) | `[data-testid="action-export"], button:has-text("Export")` — 同时确认旧 `.settingsPanel` 不在首屏 | 入口 bottom ≤ 700 **且** `.settingsPanel` 不存在或 `bottom > 700` |
+
+#### 1366×768 — 表格密度（3 项）
+
+| # | Issue | 检查点 | 选择器 | 断言 |
+|---|-------|--------|--------|------|
+| 6 | 0002 | ≥15 行可见 | `table tbody tr, [data-testid="skill-row"], .tableRow` | 逐行计 `boundingBox().bottom ≤ 700`，总数 ≥ 15 |
+| 7 | 0002 | 摘要列可读宽度 ≥180px | 表格第一行中摘要/描述列 (td 含中文的那个) | `boundingBox().width ≥ 180`，确保 10–12 个中文字可读 |
+| 8 | 0002 | 行高 ≤32px（密集表格） | 同上选择器 | `boundingBox().height ≤ 32` |
+
+**摘要列宽度预算 (1366px 视口)**：
+```
+checkbox   name        summary (min 180px)   status    category   version
+ 30px     150px        ≥180px                 70px      100px      70px
+                                                合计 ≈ 600px，留白合理
+```
+若 summary 列 < 120px，中文摘要会频繁换行或截断，判定为不可读。
+
+#### 1440×900 — 桌面完整（7 项）
+
+| # | Issue | 检查点 | 选择器 | 断言 |
+|---|-------|--------|--------|------|
+| 9 | 0002 | 行含中文摘要 | 表格第一行 | `textContent` 匹配合 `/[\u4e00-\u9fff]{8,}/` |
+| 10 | 0002 | 行含 status + category + version | 表格第一行 | `textContent` 匹配 `draft\|published` + 分类名 |
+| 11 | 0002 | 过滤器仍可用 | `.chip` | 点击后行数变化 |
+| 12 | 0003 | 底部行选中→详情在视口 | `.packageRow:last-child, table tr:last-child` → `.detailPanel` | `detailBox.y ≥ 0 && detailBox.y + 150 ≤ 900` |
+| 13 | 0003 | summary/metadata/action 在 pre 上方 | `.detailPanel` 内 `.description / .detailGrid / .actions button / pre` | `descBox.y < preBox.y && metaBox.y < preBox.y` |
+| 14 | 0003 | raw content 独立滚动 | `.detailPanel pre` | `getComputedStyle().overflowY ∈ {auto,scroll} && maxHeight ≠ none` |
+| 15 | 0004 | 选中计数 + Publish/MarkDraft 可用 | `.batchBar span`, `button:has-text("Publish Selected")` | `textContent` 含数字，按钮 visible |
+
+#### 420×800 — 窄屏（3 项）
+
+| # | Issue | 检查点 | 选择器 | 断言 |
+|---|-------|--------|--------|------|
+| 16 | ALL | 单列堆叠 | `.listPanel, .detailPanel` | `listBox.bottom ≤ detailBox.top` 或反向 |
+| 17 | ALL | 按钮无溢出 | `button` (前 10 个) | 每个 `boundingBox().width ≥ 40` |
+| 18 | ALL | 无横向滚动 | `document.documentElement` | `scrollWidth ≤ clientWidth` |
+
+### 通过标准
+
+```
+18/18 pass → 验收通过
+16–17/18 → 需确认：跳过的项是否因 registry 数据不足 (SKIPPED)
+<16/18   → 验收失败，需修复后重跑
+```
+
+### 资源清理（严格执行）
+
+```bash
+# 1. 仅 kill 记录的 PID，绝不用 lsof -ti :3000
+SERVE_PID=$(cat /tmp/skillmgr_serve.pid 2>/dev/null)
+[ -n "$SERVE_PID" ] && kill -0 "$SERVE_PID" 2>/dev/null && kill "$SERVE_PID"
+
+# 2. 清理临时文件
+rm -f /tmp/skillmgr_serve.pid /tmp/skillmgr_*.png /tmp/verify_ui.mjs
+
+# 3. 二次确认
+kill -0 "$SERVE_PID" 2>/dev/null && echo "WARN: process still alive" || echo "Clean"
+```
+
+### 风险与缓解
+
+| 风险 | 缓解 |
+|------|------|
+| registry 包数 < 15，≥15 行检查失败 | 执行前 `add` 至少 15 个测试包 |
+| registry 包数 < 2，0004 批量检查跳过 | 结果标记 SKIPPED，不计入 fail |
+| worker1/3 使用不同选择器名 | fallback 链覆盖新旧两种选择器 |
+| cargo serve 编译慢 | 提前 `cargo build --workspace` |
+| Playwright 浏览器未安装 | `npx playwright install chromium` |
+
+计划就绪，等待 worker1/worker3 完成实现后执行。

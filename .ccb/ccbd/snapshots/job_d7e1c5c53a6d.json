@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_d7e1c5c53a6d",
+  "agent_name": "reviewer1-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "b562b073308b042cb84188b5d200c8d01e10e4ba89001e1c68eb63e7ede374db",
+    "last_reply_at": "2026-07-05T10:26:36.678429+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "871a4135-c492-4fd3-b42e-0390be5c9ec6",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer1-archi/provider-runtime/claude/completion/events/job_d7e1c5c53a6d.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T10:26:36.678429+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "收到。已知 reviewer2 阻塞项：\n\n| # | 问题 | 类别 |\n|---|---|---|\n| 1 | `serve --cloud` flags 设计与解析 | P0 |\n| 2 | Token gate fail-closed 语义（缺失 token 时默认拒绝而非放行） | P0 |\n| 3 | `/api/settings/discover-targets`、`/api/project` 在 cloud mode 返回 403 | P1 |\n| 4 | PullReport `dry_run` 字段 / 重复实现 | P1 |\n| 5 | published endpoint 数据正确性 | P1 |\n\n当前状态：等待返工。返工完成后我将逐项做对抗性复核——不只验「测试是否通过」，而是验每条路径的异常分支是否真正 fail-safe。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "871a4135-c492-4fd3-b42e-0390be5c9ec6",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer1-archi/provider-runtime/claude/completion/events/job_d7e1c5c53a6d.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T10:26:36.678429+00:00"
+    },
+    "finished_at": "2026-07-05T10:26:36.678429+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "收到。已知 reviewer2 阻塞项：\n\n| # | 问题 | 类别 |\n|---|---|---|\n| 1 | `serve --cloud` flags 设计与解析 | P0 |\n| 2 | Token gate fail-closed 语义（缺失 token 时默认拒绝而非放行） | P0 |\n| 3 | `/api/settings/discover-targets`、`/api/project` 在 cloud mode 返回 403 | P1 |\n| 4 | P...",
+  "updated_at": "2026-07-05T10:26:36.678429+00:00"
+}

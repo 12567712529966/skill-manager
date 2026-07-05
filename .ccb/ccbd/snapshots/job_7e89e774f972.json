@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_7e89e774f972",
+  "agent_name": "worker1-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "420927517e9affa593d496148209f32e9dd631e24cdbe42402ceb0448a7cd9ed",
+    "last_reply_at": "2026-07-05T10:38:28.755414+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_7e89e774f972.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 8,
+      "updated_at": "2026-07-05T10:38:28.755414+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "全部完成。结果：\n\n| 检查项 | 状态 |\n|--------|------|\n| `skipped_conflict` → `skipped_conflicts` | 已修改（struct 定义 + 5 处引用 + 2 处测试断言） |\n| `dry_run: bool` 添加到 PullReport | 已添加，`execute_pull` 中显式设置 |\n| `fetch_published_packages` 使用 `/api/published` | 已修改 |\n| CLI `skipped_conflicts` 字段名 | 已确认无需修改（已是 `skipped_conflicts`） |\n| `pull.rs` 不存在 | 确认已删除 |\n| `cargo test -p skillmgr-core cloud_pull` | **13 passed, 0 failed** |\n| `cargo build --workspace` | **PASS** (core + server + cli) |",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_7e89e774f972.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 8,
+      "updated_at": "2026-07-05T10:38:28.755414+00:00"
+    },
+    "finished_at": "2026-07-05T10:38:28.755414+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "全部完成。结果：\n\n| 检查项 | 状态 |\n|--------|------|\n| `skipped_conflict` → `skipped_conflicts` | 已修改（struct 定义 + 5 处引用 + 2 处测试断言） |\n| `dry_run: bool` 添加到 PullReport | 已添加，`execute_pull` 中显式设置 |\n| `fetch_published_packages` 使用 `/api/published` | 已修改 |...",
+  "updated_at": "2026-07-05T10:38:28.755414+00:00"
+}

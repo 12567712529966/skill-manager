@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_d0fbb6c22c81",
+  "agent_name": "worker1-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "de03a61cf8a24db856e6b727ec1fa3aff048a164f40faa6f7afd4a4525f54374",
+    "last_reply_at": "2026-07-05T05:00:05.689131Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_d0fbb6c22c81",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T05:00:05.689131Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "根据总结，发布准备度评估已经完成，结论如下：\n\n**前端：条件性 READY**，受两个 P1 阻塞项限制：\n\n1. **`cargo test --workspace`** — 从未运行过。Rust 工具链未安装，后端测试状态完全未知。`PASS（推断）` 声称已纠正为 UNKNOWN。\n2. **浏览器 1366×768 实测** — 表格可见行数（估算 ~24 行）未经实际浏览器验证。\n\n若这两个 P1 项全部通过，前端即可发布。不存在已知 P0 阻塞项。\n\n需要我开始处理其中某项吗？",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_d0fbb6c22c81",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T05:00:05.689131Z"
+    },
+    "finished_at": "2026-07-05T05:00:05.689131Z",
+    "diagnostics": {}
+  },
+  "latest_reply_preview": "根据总结，发布准备度评估已经完成，结论如下：\n\n**前端：条件性 READY**，受两个 P1 阻塞项限制：\n\n1. **`cargo test --workspace`** — 从未运行过。Rust 工具链未安装，后端测试状态完全未知。`PASS（推断）` 声称已纠正为 UNKNOWN。\n2. **浏览器 1366×768 实测** — 表格可见行数（估算 ~24 行）未经实际浏览器验证。\n\n若这两个 P1 项全部通过，前端即可发布。不存在已知 P0 阻塞项。\n\n需要我开始...",
+  "updated_at": "2026-07-05T05:00:05.689131Z"
+}

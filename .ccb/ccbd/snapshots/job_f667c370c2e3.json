@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_f667c370c2e3",
+  "agent_name": "worker5-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "e3520a126d2444330a611cfec614d27b49b1496810e2dfb5c6ace0fb70e66958",
+    "last_reply_at": "2026-07-05T10:59:08.524978+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-runtime/claude/completion/events/job_f667c370c2e3.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T10:59:08.524978+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "进程和端口均已清理：\n\n- **skillmgr 进程**: 无残留进程（旧进程 PID 已退出或被提前清理）\n- **端口 3000**: 空闲\n\nP0 三项（`skipped_conflicts`/`dry_run`/`api/published`）上轮已验证全部 PASS，无待修复项。当前门禁全绿：172 tests、cargo fmt、npm build。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-runtime/claude/completion/events/job_f667c370c2e3.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T10:59:08.524978+00:00"
+    },
+    "finished_at": "2026-07-05T10:59:08.524978+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "进程和端口均已清理：\n\n- **skillmgr 进程**: 无残留进程（旧进程 PID 已退出或被提前清理）\n- **端口 3000**: 空闲\n\nP0 三项（`skipped_conflicts`/`dry_run`/`api/published`）上轮已验证全部 PASS，无待修复项。当前门禁全绿：172 tests、cargo fmt、npm build。",
+  "updated_at": "2026-07-05T10:59:08.524978+00:00"
+}

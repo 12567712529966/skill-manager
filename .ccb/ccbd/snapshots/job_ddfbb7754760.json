@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_ddfbb7754760",
+  "agent_name": "reviewer2-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "b99d087c3480026f1c81e3947fd7c402541e0a24e3e5020e059a521a9d8e5dcf",
+    "last_reply_at": "2026-07-05T10:21:14.177208+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_ddfbb7754760.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T10:21:14.177208+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_ddfbb7754760 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_ddfbb7754760-art_7576b7de84074ddf.txt\nBytes: 11095\nSHA256: 8519e9359b7a88d3b61cb79952bd33826f1affc44ac26db1847f35b50d365234\n\nPreview:\n以下是仅基于设计文档（issue、PRD、ADR 0006、CONTEXT）的风险模型审查——在实际代码 diff 之前。\n\n---\n\n## 风险模型审查：Cloud Authoritative Registry Pull\n\n### 1. Single-Token Cloud Authentication — 最小可接受实现与漏测点\n\n| # | 风险 | 严重度 | 原理与漏测点 |\n|---|------|--------|-------------|\n| A1 | **Token 对比非恒定时间** | P0 | 若用 `token == expected` 字符串比较，易受时序攻击。即使单 token 模式，也应使用恒定时间比较。**漏测：** 几乎不会有人为此时序旁路写测试。 |\n| A2 | **Token 出现在日志/错误消息中** | P0 | 若 token 通过 header/query param 传入，错误路径（400/401/500）可能将请求内容写入日志。**漏测：** 需要审查所有 `log::error!`/`eprintln!` 路径是否包含原始请求数据。 |\n| A3 | **云模式检测可被绕过** | P0 | 若通过 `--cloud` flag 或环境变量 `SKILLMGR_MODE=cloud` 切换模式，攻击者若获得 shell 访问可重启为 local 模式绕过 auth。部署文档必须说明 systemd unit 硬编码 cloud 模式。**漏测：** 很少测试\"未设置 flag 时默认为 cloud\"的反向场景。 |\n| A4 | **Token 仅通过 Bearer header 传入时的传输安全** | P1 | 设计说 token 通过环境变量或 machine-local config 传入。若 CLI 通过 HTTP（非 HTTPS）发送 token，可被中间人截获。需确认 cloud 模式是否强制 TLS 或至少打印警告。**漏测：** 集成测试通常用 localhost，不会触发此路径。 |\n| A5 | **Token 作为 CLI 参数泄露到 shell history** | P1 | 若 `skillmgr cloud pull --token <value>` 被支持，token 写入 `.bash_history`/`.zsh_history`。应仅支持 `--token` 从环境变量 `SKILLMGR_TOKEN` 或配置文件读取。**漏测：** 需检查 CLI arg parser 是否定义了 `--token` 参数。 |\n| A6 | **无认证失败限速** | P2 | 无暴力破解防护。单 token 模式下影响有限，但若未来扩展多 token，此为技术债务。 |\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_ddfbb7754760.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T10:21:14.177208+00:00"
+    },
+    "finished_at": "2026-07-05T10:21:14.177208+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_7576b7de84074ddf",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_ddfbb7754760-art_7576b7de84074ddf.txt",
+        "bytes": 11095,
+        "sha256": "8519e9359b7a88d3b61cb79952bd33826f1affc44ac26db1847f35b50d365234",
+        "encoding": "utf-8",
+        "preview": "以下是仅基于设计文档（issue、PRD、ADR 0006、CONTEXT）的风险模型审查——在实际代码 diff 之前。\n\n---\n\n## 风险模型审查：Cloud Authoritative Registry Pull\n\n### 1. Single-Token Cloud Authentication — 最小可接受实现与漏测点\n\n| # | 风险 | 严重度 | 原理与漏测点 |\n|---|------|--------|-------------|\n| A1 | **Token 对比非恒定时间** | P0 | 若用 `token == expected` 字符串比较，易受时序攻击。即使单 token 模式，也应使用恒定时间比较。**漏测：** 几乎不会有人为此时序旁路写测试。 |\n| A2 | **Token 出现在日志/错误消息中** | P0 | 若 token 通过 header/query param 传入，错误路径（400/401/500）可能将请求内容写入日志。**漏测：** 需要审查所有 `log::error!`/`eprintln!` 路径是否包含原始请求数据。 |\n| A3 | **云模式检测可被绕过** | P0 | 若通过 `--cloud` flag 或环境变量 `SKILLMGR_MODE=cloud` 切换模式，攻击者若获得 shell 访问可重启为 local 模式绕过 auth。部署文档必须说明 systemd unit 硬编码 cloud 模式。**漏测：** 很少测试\"未设置 flag 时默认为 cloud\"的反向场景。 |\n| A4 | **Token 仅通过 Bearer header 传入时的传输安全** | P1 | 设计说 token 通过环境变量或 machine-local config 传入。若 CLI 通过 HTTP（非 HTTPS）发送 token，可被中间人截获。需确认 cloud 模式是否强制 TLS 或至少打印警告。**漏测：** 集成测试通常用 localhost，不会触发此路径。 |\n| A5 | **Token 作为 CLI 参数泄露到 shell history** | P1 | 若 `skillmgr cloud pull --token <value>` 被支持，token 写入 `.bash_history`/`.zsh_history`。应仅支持 `--token` 从环境变量 `SKILLMGR_TOKEN` 或配置文件读取。**漏测：** 需检查 CLI arg parser 是否定义了 `--token` 参数。 |\n| A6 | **无认证失败限速** | P2 | 无暴力破解防护。单 token 模式下影响有限，但若未来扩展多 token，此为技术债务。 |\n...[truncated]",
+        "created_at": "2026-07-05T10:21:14.177208+00:00",
+        "expires_at": "2026-07-06T10:21:14.177208Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_ddfbb7754760 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_ddfbb7754760-art_7576b7de84074ddf.txt\nByte...",
+  "updated_at": "2026-07-05T10:21:14.177208+00:00"
+}

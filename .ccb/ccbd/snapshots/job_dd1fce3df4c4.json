@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_dd1fce3df4c4",
+  "agent_name": "worker3-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "61c7a9183fac1316a1ba2f1855877dfb6e9e22eed6540a4bd42094c8d2252fde",
+    "last_reply_at": "2026-07-05T04:24:47.884968+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_dd1fce3df4c4.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 6,
+      "updated_at": "2026-07-05T04:24:47.884968+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "All done. Here is the summary.\n\n---\n\n## 0003 Implementation Complete\n\n### Build Result\n```\n✓ built in 1.22s — no errors\n```\n\n### Diff Summary (0003-specific changes)\n\n**`web/src/styles.css`** — 3 additions:\n\n| Location | Change |\n|---|---|\n| `.layout` (line 201) | Added `align-items: start` — prevents grid row from stretching both columns to the same height |\n| `.detailPanel pre` (line 394) | Added `max-height: none` — kills the old 360px clamp so raw content fills the scroll container |\n| New `.detailPanel` block | `position: sticky; top: 24px; max-height: calc(100vh - 48px); display: flex; flex-direction: column; overflow: hidden` |\n| New `.detailBody` block | `overflow-y: auto; flex: 1; min-height: 0` — scrollable container for raw content + versions |\n| `@media (max-width: 980px)` | `.detailPanel` → `position: static; max-height: none; overflow: visible` — disables sticky on narrow screens |\n\n**`web/src/main.tsx`** — 1 reorder + 1 wrapper:\n\n| Change | Details |\n|---|---|\n| Publish button moved | `.actions` block moved from below `<pre>` to above `<pre>` — now at line ~787 |\n| Scroll wrapper added | `<pre>` + `.versions` wrapped in `<div className=\"detailBody\">` — lines ~799-825 |\n\n### Layout Preserved\n\n| Element | Status |\n|---|---|\n| Table-primary grid `minmax(620px, 1.4fr) minmax(360px, 0.8fr)` | Untouched |\n| `WorkbenchActionBar` component (0001) | Untouched |\n| Batch badge, Publish Selected, Mark Draft (0004) | Untouched |\n| Skill table with Chinese summaries (0002) | Untouched |\n\n### Resources\nNo Java or other lingering processes.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_dd1fce3df4c4.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 6,
+      "updated_at": "2026-07-05T04:24:47.884968+00:00"
+    },
+    "finished_at": "2026-07-05T04:24:47.884968+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "All done. Here is the summary.\n\n---\n\n## 0003 Implementation Complete\n\n### Build Result\n```\n✓ built in 1.22s — no errors\n```\n\n### Diff Summary (0003-specific changes)\n\n**`web/src/styles.css`** — 3 additions:\n\n| Location | Change |\n|---|---|...",
+  "updated_at": "2026-07-05T04:24:47.884968+00:00"
+}

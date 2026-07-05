@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_520e0d7ad917",
+  "agent_name": "worker4-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "27944ebfe5018a685dc9c08a57b1ca30fd5cac7967a4630edf36d643b5295a3c",
+    "last_reply_at": "2026-07-05T04:10:42.374906+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "72d59929-e619-4081-b43f-ea7ae96ed17f",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker4-coder/provider-runtime/claude/completion/events/job_520e0d7ad917.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:10:42.374906+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_520e0d7ad917 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_520e0d7ad917-art_8450fab21ddb4d44.txt\nBytes: 5095\nSHA256: 5dd8836a327ba061b4e532640df975b4a3bff0966b686a695dbddafb97c1003b\n\nPreview:\n## 集成建议: 0004 Batch Selection + 0001 Action Bar + 0002 Table View\n\n### 1. batch bar 是否保留\n\n**建议: 溶解，不保留独立 batchBar。**\n\n0001 要求 Publish Selected 进入顶部 Action Bar，而 batchBar 的四个元素天然属于 workflow actions。将整个条件块移入 Action Bar：\n\n- 当 `selectedIds.size === 0` 时，Action Bar 只显示 Install / Search / Sync / Adopt / Export Targets\n- 当 `selectedIds.size > 0` 时，同一 Action Bar 中**追加**显示 selected count + Publish Selected + Mark Draft Selected + Clear\n\n不保留两处按钮，避免用户困惑\"哪个才是对的\"。业务逻辑函数 `batchPublish` / `batchMarkDraft` / `toggleSelect` 无需改动。\n\n### 2. selected count 放哪里\n\n**建议: Action Bar 内、batch 按钮组的最左侧。**\n\n```\n[Install] [Search...] [Sync] [Adopt] [Export ▼]  |  [3 selected] [Publish Selected] [Mark Draft Selected] [Clear]\n```\n\n用分隔线或间距将全局操作和 batch 操作分开。selected count 用稍醒目的样式（bold 或 accent color），让用户一眼知道当前选中状态。具体布局交给实现时调整。\n\n### 3. hidden selected 风险是否进入当前实现\n\n**建议: 不进入 0004 范围，在 0002 表格实现时加视觉提示作为缓解。**\n\n理由：\n- 三条 issue 的 AC 均未提及此行为\n- 当前行为（选择 = 意图，过滤器不影响操作目标）本身是正确的语义\n- 风险在于用户**忘记**自己选了被过滤掉的行，而非逻辑错误\n\n缓解方案：在 0002 表格实现时，如果检测到 `selectedIds` 中有不可见行，在 selected count 旁展示提示：\n\n```\n5 selected (2 filtered)  [Publish Selected] ...\n```\n\n这是纯展示层改动，不影响 batch 操作逻辑。是否要\"仅操作可见选中项\"属于产品决策，应另开 issue 讨论。\n\n### 4. ok===0 文案是否建议纳入\n\n**建议: 纳入 00\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "72d59929-e619-4081-b43f-ea7ae96ed17f",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker4-coder/provider-runtime/claude/completion/events/job_520e0d7ad917.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:10:42.374906+00:00"
+    },
+    "finished_at": "2026-07-05T04:10:42.374906+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_8450fab21ddb4d44",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_520e0d7ad917-art_8450fab21ddb4d44.txt",
+        "bytes": 5095,
+        "sha256": "5dd8836a327ba061b4e532640df975b4a3bff0966b686a695dbddafb97c1003b",
+        "encoding": "utf-8",
+        "preview": "## 集成建议: 0004 Batch Selection + 0001 Action Bar + 0002 Table View\n\n### 1. batch bar 是否保留\n\n**建议: 溶解，不保留独立 batchBar。**\n\n0001 要求 Publish Selected 进入顶部 Action Bar，而 batchBar 的四个元素天然属于 workflow actions。将整个条件块移入 Action Bar：\n\n- 当 `selectedIds.size === 0` 时，Action Bar 只显示 Install / Search / Sync / Adopt / Export Targets\n- 当 `selectedIds.size > 0` 时，同一 Action Bar 中**追加**显示 selected count + Publish Selected + Mark Draft Selected + Clear\n\n不保留两处按钮，避免用户困惑\"哪个才是对的\"。业务逻辑函数 `batchPublish` / `batchMarkDraft` / `toggleSelect` 无需改动。\n\n### 2. selected count 放哪里\n\n**建议: Action Bar 内、batch 按钮组的最左侧。**\n\n```\n[Install] [Search...] [Sync] [Adopt] [Export ▼]  |  [3 selected] [Publish Selected] [Mark Draft Selected] [Clear]\n```\n\n用分隔线或间距将全局操作和 batch 操作分开。selected count 用稍醒目的样式（bold 或 accent color），让用户一眼知道当前选中状态。具体布局交给实现时调整。\n\n### 3. hidden selected 风险是否进入当前实现\n\n**建议: 不进入 0004 范围，在 0002 表格实现时加视觉提示作为缓解。**\n\n理由：\n- 三条 issue 的 AC 均未提及此行为\n- 当前行为（选择 = 意图，过滤器不影响操作目标）本身是正确的语义\n- 风险在于用户**忘记**自己选了被过滤掉的行，而非逻辑错误\n\n缓解方案：在 0002 表格实现时，如果检测到 `selectedIds` 中有不可见行，在 selected count 旁展示提示：\n\n```\n5 selected (2 filtered)  [Publish Selected] ...\n```\n\n这是纯展示层改动，不影响 batch 操作逻辑。是否要\"仅操作可见选中项\"属于产品决策，应另开 issue 讨论。\n\n### 4. ok===0 文案是否建议纳入\n\n**建议: 纳入 00\n...[truncated]",
+        "created_at": "2026-07-05T04:10:42.374906+00:00",
+        "expires_at": "2026-07-06T04:10:42.374906Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_520e0d7ad917 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_520e0d7ad917-art_8450fab21ddb4d44.txt\nByte...",
+  "updated_at": "2026-07-05T04:10:42.374906+00:00"
+}

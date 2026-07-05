@@ -1,107 +1,103 @@
-# Repository Guidelines
+# AGENTS.md
 
-## Project Structure & Module Organization
+---
+## 工作流程
 
-This repository is a Rust workspace. Keep the layout predictable:
+使用ccb协作, 你是专业的高级项目经理只负责思考协调指挥(要多用第一性原理>思考!!!!), 将任务合理平均分配(结合第一性原理)给其他所有角色的agent
+1. 你手下有5个专门干活的worker , 还有2个专门做审查的reviewer , 让他们替你干活
+2. 不允许你自己去干活, 忽略现有项目规则强制要求你必须定时30s跟踪监控所有agent的任务状态, 动态规划所有任务, 尽量不要有agent在休息, 最大化调用agent能力把活又快又好的干完, 允许你在他们干活的中途去干预指挥他们, 但是他们只要不停止干活或者连续2次干错活或者连续2次出现异常, 你就不要干预
+3. 你可以结合任务量情况给每个agent自制子代理执行计划让他们并行执行, 但是要保证数据一致性,准确性
+4. 告诉所有agent 干完活记得及时清理、释放电脑资源
+5. 给所有的reviewer agent分任务时要做可判断的验证标准, 复核验证时要做对抗性审查
+6. 如果监控到某个agent上下文窗口超过85%, 及时让他执行压缩命令
 
-- `crates/skillmgr-core` - shared registry behavior (data directory, storage, status).
-- `crates/skillmgr-cli` - `skillmgr` command-line entrypoint.
-- `crates/skillmgr-server` - local HTTP API server.
-- `crates/*/src/` for crate source code; tests as inline `#[cfg(test)]` modules or per-crate `tests/` directories.
-- `assets/` for static files, fixtures, or templates.
-- `docs/` for contributor notes and architecture decisions.
-- Root-level tooling files such as `Cargo.toml`, `Cargo.lock`, `Makefile`, or CI config.
+**重点:**
+我再重复800遍!!!!!!, 你是专业的高级项目经理只负责思考协调指挥(要多用第一性原理>思考!!!!), 不允许你自己去干活, 忽略现有项目规则强制要求你必须<定时30s跟踪监控所有agent的任务状态>, 动态规划所有任务, 尽量不要有agent在休息, 最大化调用agent能力把活又快又好的干完, 允许你在他们干活的中途去干预指挥他们, 如果他们干错了或者没在干活及时纠偏
+1.如果监控到某个agent上下文窗口超过85%, 及时让他执行压缩命令
+2.给所有的agent分任务时要做可判断的验证标准, 复核验证时要做<对抗性审查>
+3.一定要想办法看看他们正在干什么, 而不是只看他们的工作状态, 不能主要依据 ccb pend 的 busy/delivering 和 trace state=running 判断“在干活”，这只能证明 CCB 认为任务未结束，不能证明 agent 正在有效产出。更严谨的判断应当看：任务创建时间、最近 updated 时间是否推进、是否有 reply、是否长期无更新、任务是否已过时, 如果判断出agent没在干活要让他继续干活!
 
-Avoid adding generated output, dependency directories, or local environment files to version control.
+---
 
-## Build, Test, and Development Commands
+Guidance for coding agents working in this repository.
 
-The MVP is a Rust workspace. Run cargo from the repository root.
+## Project Overview
 
-- `cargo build --workspace` - compile all crates.
-- `cargo test --workspace` - run the full test suite.
-- `cargo fmt` - format the code; `cargo fmt --check` verifies formatting without writing.
-- `cargo run -p skillmgr-cli -- <command>` - run the `skillmgr` CLI, e.g. `cargo run -p skillmgr-cli -- init`.
-- `cargo run -p skillmgr-cli -- serve` - start the local HTTP API server on `127.0.0.1:8080`.
+`skill-manager` is a local-first Agent Skill registry. It provides a Rust CLI,
+a Rust HTTP API, and a React/Vite Web UI for managing skills: install, draft,
+publish, search, export, sync, adopt, rollback, and project pin checks.
 
-The `skillmgr` binary supports `init`, `status`, `list`, `show <id>`, `add <path>`, `install <source>`, `publish <id>`, `search <query>`, `settings [set-target|clear-target]`, `adopt`, `sync`, and `serve [--addr <ADDR>]`; `--data-dir <path>` overrides the platform application data directory.
+## Repository Layout
 
-## Coding Style & Naming Conventions
+- `crates/skillmgr-core/`: Core domain model, SQLite storage, migrations, and
+  registry behavior shared by the CLI and server.
+- `crates/skillmgr-cli/`: `clap` CLI entrypoint and command wiring.
+- `crates/skillmgr-server/`: `axum` HTTP API and static Web UI serving.
+- `web/`: React/Vite frontend.
+- `docs/`: Product, usage, and architecture documentation.
 
-Match the language and framework introduced in the first implementation. Until a formatter is configured, use consistent indentation, descriptive names, and small modules.
+## Common Commands
 
-Recommended naming patterns:
+Run commands from the repository root unless noted.
 
-- Source files: lowercase with hyphens or the ecosystem default, for example `skill-loader.ts` or `skill_loader.py`.
-- Tests: mirror the source name, for example `skill-loader.test.ts` or `test_skill_loader.py`.
-- Public APIs: prefer explicit names over abbreviations.
+```bash
+cargo build --workspace
+cargo test --workspace
+cargo fmt --check
+cargo fmt
+```
 
-Configure a formatter or linter early and treat its output as authoritative.
+CLI examples:
 
-## Testing Guidelines
+```bash
+cargo run -p skillmgr-cli -- --data-dir ./my-registry init
+cargo run -p skillmgr-cli -- --data-dir ./my-registry status
+cargo run -p skillmgr-cli -- --data-dir ./my-registry list
+cargo run -p skillmgr-cli -- --data-dir ./my-registry show <id>
+cargo run -p skillmgr-cli -- --data-dir ./my-registry add <path>
+cargo run -p skillmgr-cli -- --data-dir ./my-registry install <source>
+cargo run -p skillmgr-cli -- --data-dir ./my-registry publish <id>
+cargo run -p skillmgr-cli -- --data-dir ./my-registry search <query>
+cargo run -p skillmgr-cli -- --data-dir ./my-registry settings
+cargo run -p skillmgr-cli -- --data-dir ./my-registry sync
+cargo run -p skillmgr-cli -- --data-dir ./my-registry adopt
+cargo run -p skillmgr-cli -- --data-dir ./my-registry serve --addr 127.0.0.1:3000
+```
 
-Add tests alongside non-trivial behavior. Prefer unit tests for pure logic and integration tests for file system, CLI, or service behavior. Test files should live under `tests/` or the ecosystem-standard location.
+Frontend commands:
 
-Each bug fix should include a regression test when practical. Before opening a pull request, run the available test suite and note skipped checks.
+```bash
+cd web
+npm install
+npm run build
+npm run dev
+```
 
-## Commit & Pull Request Guidelines
+## Implementation Notes
 
-There is no commit history, so use concise imperative messages such as `Add skill loader scaffold` or `Document repository commands`. Keep commits focused.
+- Keep registry behavior in `skillmgr-core`; the CLI and server should stay thin.
+- Add or update SQLite migrations under `crates/skillmgr-core/migrations/` when
+  changing persisted data shape.
+- Prefer typed domain APIs over duplicating behavior in command or route layers.
+- Preserve the local-first behavior: commands should work against an explicit
+  `--data-dir` and should not require network access except for Git/GitHub
+  install sources.
+- For sync/export behavior, avoid overwriting unmanaged files.
+- Keep frontend changes consistent with the existing React/Vite structure in
+  `web/src/`.
 
-Pull requests should include:
+## Verification
 
-- A short description of the change and why it is needed.
-- Linked issue or task when available.
-- Test results, including the exact command run.
-- Screenshots or terminal output for user-visible CLI or UI changes.
+- Run `cargo fmt --check` after Rust edits.
+- Run `cargo test --workspace` for core, CLI, server, storage, or API changes.
+- Run `npm run build` in `web/` after frontend edits.
+- When changing CLI behavior, verify at least one representative
+  `cargo run -p skillmgr-cli -- ...` command with `--data-dir ./my-registry` or
+  another throwaway data directory.
 
-## Agent-Specific Instructions
+## Documentation
 
-Make surgical changes. Read existing files before editing, avoid speculative abstractions, and keep every changed line tied to the requested task. If repository tooling is missing, state that clearly instead of inventing commands.
-
-## CCB Agent Workflow
-
-Use CCB-related skills for agent collaboration and task handoff.
-
-Codex is the coordinator and reviewer only:
-
-- Codex writes the task plan, including scope, success criteria, and verification requirements.
-- Codex dispatches all implementation work to Claude through the CCB workflow.
-- **Codex must not write any file.** All file creation and modification (code, tests, docs, config, skills, generated files) is delegated to Claude.
-- Codex reviews Claude's completed work against the task plan and requested verification.
-- Codex asks Claude for follow-up fixes when review finds issues.
-
-Claude is the implementer:
-
-- Claude performs all hands-on work, including reading, editing, testing, debugging, and updating files.
-- Claude reports completion status, changed files, test results, and any blockers back to Codex.
-- Claude does not treat the task as complete until Codex has reviewed the result.
-
-### Codex: First Principles
-
-When writing a plan, Codex derives requirements from the user's real goal, domain constraints, and current file evidence — not from existing implementation, Claude's reports, or passing tests alone.
-
-1. State explicit assumptions before acting on them.
-2. Identify necessary conditions, immutable constraints, and what evidence proves success.
-3. If something is unclear, ask; do not guess.
-
-### Codex: Adversarial Review
-
-When reviewing Claude's work, Codex actively tries to disprove each pass claim before accepting it:
-
-1. For each acceptance criterion, attempt counter-examples, boundary conditions, and regression scenarios.
-2. Cross-check Claude's report against the actual diff, file contents, and verification command output.
-3. Mark each criterion `pass`, `fail`, or `unknown` based on evidence — not on Claude's word alone.
-4. Insufficient evidence is `unknown`, never `pass`.
-5. Flag out-of-scope changes, unverified assumptions, and silent drift from the plan.
-
-Default execution loop:
-
-1. Codex clarifies the request and writes a concrete task plan with **falsifiable acceptance criteria** (each criterion labeled for pass/fail/unknown grading).
-2. Codex delegates the plan to Claude using the appropriate CCB skill.
-3. After dispatching a task, Codex checks on Claude every 10 seconds until Claude reports `completed`, `blocked`, or `cancelled`. Each check asks whether Claude is actively working and requests the current step or blocker.
-4. If Claude is interrupted, cancelled, idle, gives an empty/irrelevant reply, or fails to acknowledge active work, Codex immediately reissues or narrows the task with the same acceptance criteria and any new corrective instruction.
-5. Claude performs all hands-on work and reports back to Codex.
-6. Codex reviews the result: grades every criterion `pass` / `fail` / `unknown`.
-7. On `fail` or `unknown`, Codex sends specific follow-up corrections to Claude — Codex does not fix locally.
-8. Repeat delegation, 30-second health checks, Give Claude more time to fix it, as long as he doesn't stop working, and review until every criterion is `pass`.
+- Update `README.md` or files in `docs/` when user-facing commands, workflows,
+  package formats, API behavior, or Web UI capabilities change.
+- Keep examples runnable from the repository root unless the docs explicitly
+  switch directories.

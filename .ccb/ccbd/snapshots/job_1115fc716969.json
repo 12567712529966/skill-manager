@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_1115fc716969",
+  "agent_name": "reviewer1-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "08b878d3b05fb078415b3e6950376ce063f83ca142326d7079c477b68ffea494",
+    "last_reply_at": "2026-07-05T05:56:46.219024+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "871a4135-c492-4fd3-b42e-0390be5c9ec6",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer1-archi/provider-runtime/claude/completion/events/job_1115fc716969.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T05:56:46.219024+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "## 复核结论：P1 batch busy 修复 — 通过\n\n### 异常路径矩阵\n\n**batchPublish (L443-484)**：\n\n| API 结果 | refresh | busy 解除 | notice kind | 文案 |\n|---|---|---|---|---|\n| 全成功 | 成功 | `finally` ✓ | ok | `\"{N} published.\"` |\n| 全成功 | **失败** | `finally` ✓ | error | `\"{N} published but refresh failed: {msg}\"` |\n| 部分成功 | 成功 | `finally` ✓ | error | `\"{N} published, {M} errors: ...\"` |\n| 部分成功 | **失败** | `finally` ✓ | error | `\"... ; refresh failed: {msg}\"` |\n| 全失败 | 成功 | `finally` ✓ | error | `\"Publish failed: ...\"` |\n| 全失败 | **失败** | `finally` ✓ | error | `\"... ; refresh also failed: {msg}\"` |\n\n**batchMarkDraft (L486-527)**：对称实现，6 条路径全部覆盖，`finally { setBusy(false) }` 在 L525。\n\n### 逐项核验\n\n| 标准 | 结论 |\n|---|---|\n| 任意异常路径不永久 busy | **通过** — `finally { setBusy(false) }` 覆盖全部 12 条路径 |\n| refresh 失败有 error notice | **通过** — catch 块内 `setNotice({ kind: \"error\", ... })`，用户可见 |\n| 原有文案不退化 | **通过** — refresh 成功路径中文案完全保留；refresh 失败路径追加说明 |\n| `setSelectedIds` 策略合理 | **通过** — API 全部完成后清除 (L458/L501)，在 try 块之前。refresh 失败时 notice 提示用户手动刷新 |\n\n### 最终清单\n\n| 级别 | 数量 | 内容 |\n|---|---|---|\n| **P0** | 0 | 无阻塞项 |\n| **P1** | 0 | 无风险项 |\n| **P2** | 0 | 无 follow-up |\n\n**结论：修复完整，可以合入。**",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "871a4135-c492-4fd3-b42e-0390be5c9ec6",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer1-archi/provider-runtime/claude/completion/events/job_1115fc716969.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T05:56:46.219024+00:00"
+    },
+    "finished_at": "2026-07-05T05:56:46.219024+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "## 复核结论：P1 batch busy 修复 — 通过\n\n### 异常路径矩阵\n\n**batchPublish (L443-484)**：\n\n| API 结果 | refresh | busy 解除 | notice kind | 文案 |\n|---|---|---|---|---|\n| 全成功 | 成功 | `finally` ✓ | ok | `\"{N} published.\"` |\n| 全成功 | **失败** | `finally` ✓ | error | `\"{...",
+  "updated_at": "2026-07-05T05:56:46.219024+00:00"
+}

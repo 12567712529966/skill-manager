@@ -1,0 +1,386 @@
+Let me re-read the current code to base selectors on actual DOM/CSS, not assumptions.
+现在我已掌握完整的当前 DOM/CSS 结构。以下是基于实际选择器的最终脚本。
+
+---
+
+## 最终验收脚本
+
+### 当前 DOM 映射（基于实际代码）
+
+| 区域 | 选择器 | 关键 CSS |
+|------|--------|---------|
+| Action Bar | `.actionBar` > `.actionBarRow` | compact, ≤42px 高 |
+| Install | `.actionBarRow form:first-child input[placeholder="Path or GitHub URL"]` | — |
+| Search | `.actionBarRow form input[placeholder="Search published packages"]` | — |
+| Batch badge | `.batchBadge` (conditional, `selectedIds.size > 0`) | 蓝色药丸 |
+| Publish Sel | `button:has-text("Publish Selected")` | 选中有内容时出现 |
+| Mark Draft | `button:has-text("Mark Draft")` | 同上 |
+| Sync/Adopt | `button:has-text("Sync")`, `button:has-text("Adopt")` | 始终可见 |
+| Export Targets | `button:has-text("Export Targets")` → 展开 `.exportPanel` | 可折叠面板 |
+| Filters | `.filters` > `.filterGroup` > `.chip` | 单行 compact |
+| Table | `table.skillTable` (inside `.tableWrap` > `.listPanel`) | `table-layout: fixed` |
+| Row | `table.skillTable tbody tr` (`.rowActive` when selected) | 18px 行高 |
+| Columns | `.colCheck`(30px) `.colNameId`(17%) `.colSummary`(auto) `.colStatus`(80px) `.colSource`(15%) `.colVersion`(70px) | — |
+| Checkbox | `input.packageCheck` (inside `.colCheck td`) | `stopPropagation` |
+| Detail Panel | `.detailPanel` | `position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow: hidden` |
+| Detail content | `.detailPanel` > `.detailGrid`, `.description`, `.tags`, `pre`, `.actions`, `.versions` | **无 `.detailBody` 包裹** |
+| Raw content | `.detailPanel pre` | `max-height: none`（覆写了 base `max-height: 360px`） |
+
+### 已知的当前实现偏离
+
+- 0003 **raw content 独立滚动**：`.detailPanel` 设为 `overflow: hidden` 但 JSX 没有 `.detailBody` 滚动容器，`pre` 的 `max-height` 被覆写为 `none`。长内容会被裁剪而非独立滚动。**脚本将如实报告此失败**。
+
+---
+
+### 脚本输出到 `/tmp/verify_ui.mjs`
+
+```javascript
+// /tmp/verify_ui.mjs — Workbench Usability Slice acceptance (0001–0004)
+// Based on actual DOM/CSS as of 2026-07-05
+import { chromium } from 'playwright';
+
+const BASE = 'http://127.0.0.1:3000';
+const browser = await chromium.launch();
+const results = [];
+
+function add(issue, check, pass, detail) {
+  results.push({ issue, check, pass, detail });
+  const icon = pass ? '✓' : '✗';
+  console.log(`  ${icon} [${issue}] ${check}`);
+  console.log(`     ${detail}`);
+}
+
+// ============================================================
+// 1366×768 — Notebook first viewport (checks 1–8)
+// ============================================================
+{
+  console.log('\n--- 1366×768 Viewport ---');
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  const VP_BOTTOM = 750; // 768 - minor browser chrome
+
+  // -- Checks 1–2: Action Bar entries in first viewport --
+  const actions_1366 = [
+    ['Install',       '.actionBarRow form:first-of-type input'],
+    ['Search/Filter', '.actionBarRow input[placeholder*="Search"]'],
+    ['Sync',          '.actionBarRow > button:has-text("Sync")'],
+    ['Adopt',         '.actionBarRow > button:has-text("Adopt")'],
+    ['Export Targets','.actionBarRow > button:has-text("Export Targets")'],
+  ];
+  for (const [name, sel] of actions_1366) {
+    const el = page.locator(sel).first();
+    const box = await el.boundingBox().catch(() => null);
+    const ok = box !== null && box.y >= 0 && (box.y + box.height) <= VP_BOTTOM;
+    add('0001', `[1366] "${name}" in first viewport`, ok,
+      box ? `y=${Math.round(box.y)} bottom=${Math.round(box.y + box.height)} limit=${VP_BOTTOM}` : 'NOT FOUND');
+  }
+
+  // -- Check 3: Batch section NOT visible when nothing selected --
+  const batchBadge = page.locator('.batchBadge');
+  const batchVisible = await batchBadge.isVisible().catch(() => false);
+  add('0004', '[1366] batch badge hidden when nothing selected', !batchVisible,
+    batchVisible ? 'unexpectedly visible' : 'correctly hidden');
+
+  // -- Check 4: Publish Selected appears after checking rows --
+  const checkboxes = page.locator('input.packageCheck');
+  const cbCount = await checkboxes.count();
+  let pubSelVisibleAfterCheck = false;
+  if (cbCount >= 2) {
+    await checkboxes.nth(0).check();
+    await page.waitForTimeout(200);
+    await checkboxes.nth(1).check();
+    await page.waitForTimeout(200);
+    const pubBtn = page.locator('button:has-text("Publish Selected")').first();
+    const pubBox = await pubBtn.boundingBox().catch(() => null);
+    pubSelVisibleAfterCheck = pubBox !== null && pubBox.y >= 0 && (pubBox.y + pubBox.height) <= VP_BOTTOM;
+    // Uncheck to reset for later tests
+    await checkboxes.nth(0).uncheck();
+    await checkboxes.nth(1).uncheck();
+    await page.waitForTimeout(200);
+  }
+  add('0004', '[1366] "Publish Selected" in viewport after checking rows', pubSelVisibleAfterCheck,
+    cbCount < 2 ? `SKIPPED: only ${cbCount} checkable rows` : pubSelVisibleAfterCheck ? 'visible' : 'not in viewport');
+
+  // -- Checks 5–6: Table density --
+  const rows = page.locator('table.skillTable tbody tr');
+  const totalRows = await rows.count();
+  let visibleRows = 0;
+  let firstRowHeight = 0;
+  for (let i = 0; i < totalRows; i++) {
+    const box = await rows.nth(i).boundingBox().catch(() => null);
+    if (!box) continue;
+    if (i === 0) firstRowHeight = box.height;
+    if ((box.y + box.height) <= VP_BOTTOM) visibleRows++;
+    else break;
+  }
+  add('0002', '[1366] ≥15 rows visible in first viewport', visibleRows >= 15,
+    `visible=${visibleRows}, total=${totalRows}, rowHeight=${Math.round(firstRowHeight)}px`);
+
+  add('0002', '[1366] row height ≤ 28px (dense table)', firstRowHeight > 0 && firstRowHeight <= 28,
+    `rowHeight=${Math.round(firstRowHeight)}px`);
+
+  // -- Check 7: Summary column width ≥ 180px --
+  const summaryHeader = page.locator('th.colSummary').first();
+  const sumBox = await summaryHeader.boundingBox().catch(() => null);
+  const summaryWidth = sumBox ? sumBox.width : 0;
+  add('0002', `[1366] summary column width ≥ 180px (actual: ${Math.round(summaryWidth)}px)`, summaryWidth >= 180,
+    `width=${Math.round(summaryWidth)}px, table uses table-layout:fixed, space from remaining after fixed columns`);
+
+  // -- Check 8: Export Targets NOT a large permanent card --
+  // The old .settingsPanel should not exist; .exportPanel is a collapsible panel inside .actionBar
+  const oldSettings = page.locator('.settingsPanel');
+  const oldVisible = await oldSettings.isVisible().catch(() => false);
+  const exportPanel = page.locator('.exportPanel');
+  const exportExpanded = await exportPanel.isVisible().catch(() => false);
+  add('0001', '[1366] Export Targets not large permanent card (.settingsPanel gone)', !oldVisible,
+    oldVisible ? 'FAIL: old .settingsPanel still present' : 'PASS: .settingsPanel removed');
+  add('0001', '[1366] Export Targets collapsed by default', !exportExpanded,
+    exportExpanded ? 'unexpectedly expanded' : 'collapsed');
+
+  await page.screenshot({ path: '/tmp/skillmgr_1366x768_firstscreen.png', fullPage: false });
+  await page.close();
+}
+
+// ============================================================
+// 1440×900 — Desktop: sticky detail + batch behavior (checks 9–16)
+// ============================================================
+{
+  console.log('\n--- 1440×900 Viewport ---');
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  const VP_BOTTOM = 880;
+
+  // -- Check 9: First row cells contain Chinese summary --
+  const firstRow = page.locator('table.skillTable tbody tr').first();
+  const summaryCell = firstRow.locator('td.colSummary').first();
+  const summaryText = await summaryCell.textContent().catch(() => '');
+  const hasChinese = /[\u4e00-\u9fff]{4,}/.test(summaryText);
+  add('0002', '[1440] row summary contains Chinese (≥4 chars)', hasChinese,
+    `summary: "${summaryText.slice(0, 60)}"`);
+
+  // -- Check 10: Row cells include status + category/source + version --
+  const statusCell = firstRow.locator('td.colStatus').first();
+  const sourceCell = firstRow.locator('td.colSource').first();
+  const versionCell = firstRow.locator('td.colVersion').first();
+  const hasStatus = /draft|published/i.test(await statusCell.textContent().catch(() => ''));
+  const hasSource = (await sourceCell.textContent().catch(() => '')).trim().length > 0;
+  const hasVersion = /[\d.]+/.test(await versionCell.textContent().catch(() => ''));
+  add('0002', '[1440] row shows status + source + version', hasStatus && hasSource && hasVersion,
+    `status=${hasStatus}, source=${hasSource}, version=${hasVersion}`);
+
+  // -- Check 11: Checkbox does NOT change detail (stopPropagation) --
+  const checkboxes = page.locator('input.packageCheck');
+  const cbCount = await checkboxes.count();
+  if (cbCount >= 2) {
+    // First, click a row to set selectedId
+    await firstRow.click();
+    await page.waitForTimeout(300);
+    const detailBefore = await page.locator('.detailPanel .detailGrid').isVisible().catch(() => false);
+
+    // Then check a checkbox on a DIFFERENT row (should NOT change detail)
+    await checkboxes.nth(1).check();
+    await page.waitForTimeout(300);
+    // The detail panel should still show the first row's data (not switch to row index 1)
+    // We verify: detail panel still visible (it is), and the check didn't trigger setSelectedId
+    const detailAfter = await page.locator('.detailPanel .detailGrid').isVisible().catch(() => false);
+
+    // Clean up
+    await checkboxes.nth(1).uncheck();
+    await page.waitForTimeout(200);
+
+    add('0004', '[1440] checking checkbox does not switch detail panel', detailBefore && detailAfter,
+      `detailBefore=${detailBefore}, detailAfter=${detailAfter}`);
+  } else {
+    add('0004', '[1440] checkbox/detail isolation (SKIPPED)', false, `only ${cbCount} checkable rows`);
+  }
+
+  // -- Check 12: Clicking row switches detail --
+  if (cbCount >= 2) {
+    const detailBeforeClick = await page.locator('.detailPanel h2').textContent().catch(() => '');
+    await page.locator('table.skillTable tbody tr').nth(1).click();
+    await page.waitForTimeout(300);
+    const detailAfterClick = await page.locator('.detailPanel .detailGrid').isVisible().catch(() => false);
+    add('0002', '[1440] clicking row updates detail panel', detailAfterClick,
+      `detail visible after row click: ${detailAfterClick}`);
+  }
+
+  // -- Check 13: Detail panel is sticky --
+  const detailPanel = page.locator('.detailPanel').first();
+  const position = await detailPanel.evaluate(el => getComputedStyle(el).position).catch(() => '');
+  add('0003', '[1440] detail panel uses sticky positioning', position === 'sticky',
+    `position=${position}`);
+
+  // -- Check 14: Detail panel structure (summary/metadata/action above pre) --
+  const descEl = detailPanel.locator('.description').first();
+  const metaEl = detailPanel.locator('.detailGrid').first();
+  const actionEl = detailPanel.locator('.actions button').first();
+  const preEl = detailPanel.locator('pre').first();
+
+  const descBox = await descEl.boundingBox().catch(() => null);
+  const metaBox = await metaEl.boundingBox().catch(() => null);
+  const actionBox = await actionEl.boundingBox().catch(() => null);
+  const preBox = await preEl.boundingBox().catch(() => null);
+
+  if (descBox && metaBox && preBox) {
+    const orderOk = descBox.y < preBox.y && metaBox.y < preBox.y;
+    add('0003', '[1440] summary + metadata above raw content', orderOk,
+      `desc.y=${Math.round(descBox.y)} meta.y=${Math.round(metaBox.y)} pre.y=${Math.round(preBox.y)}`);
+  } else {
+    add('0003', '[1440] summary/metadata/pre ordering', false,
+      `desc=${!!descBox} meta=${!!metaBox} pre=${!!preBox}`);
+  }
+
+  // -- Check 15: .detailPanel has overflow:hidden but NO .detailBody scroll container --
+  const hasDetailBody = await page.locator('.detailBody').count().catch(() => 0);
+  const preOverflow = await preEl.evaluate(el => getComputedStyle(el).overflowY).catch(() => '');
+  const preMaxHeight = await preEl.evaluate(el => getComputedStyle(el).maxHeight).catch(() => '');
+  add('0003', '[1440] raw content scrolls independently (overflow:auto + max-height on pre, or .detailBody wrapper)',
+    (preOverflow === 'auto' || preOverflow === 'scroll') && preMaxHeight !== 'none' && preMaxHeight !== '',
+    `detailBody exists=${hasDetailBody > 0}, pre overflow-y=${preOverflow}, pre max-height=${preMaxHeight}`);
+
+  // -- Check 16: Selecting bottom row — detail stays visible --
+  const rows1440 = page.locator('table.skillTable tbody tr');
+  const totalRows1440 = await rows1440.count();
+  if (totalRows1440 >= 5) {
+    const lastRow = rows1440.nth(totalRows1440 - 1);
+    await lastRow.scrollIntoViewIfNeeded();
+    await lastRow.click();
+    await page.waitForTimeout(300);
+
+    const detailBox = await detailPanel.boundingBox().catch(() => null);
+    if (detailBox) {
+      const visiblePart = detailBox.y >= 0 ? (VP_BOTTOM - detailBox.y) : -detailBox.y;
+      const ok = detailBox.y >= 0 && (detailBox.y + 120) <= VP_BOTTOM; // at least header + first 120px visible
+      add('0003', `[1440] bottom row selected → detail panel visible (y=${Math.round(detailBox.y)})`, ok,
+        `detailBox: y=${Math.round(detailBox.y)} h=${Math.round(detailBox.height)}, viewport=${VP_BOTTOM}`);
+    }
+  } else {
+    add('0003', '[1440] bottom-row detail visibility (SKIPPED)', false, `only ${totalRows1440} rows`);
+  }
+
+  await page.screenshot({ path: '/tmp/skillmgr_1440x900_desktop.png', fullPage: false });
+  await page.close();
+}
+
+// ============================================================
+// 420×800 — Narrow viewport (checks 17–18)
+// ============================================================
+{
+  console.log('\n--- 420×800 Viewport ---');
+  const page = await browser.newPage({ viewport: { width: 420, height: 800 } });
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+
+  // -- Check 17: Layout becomes single-column --
+  const listPanel = page.locator('.listPanel').first();
+  const detailPanelNarrow = page.locator('.detailPanel').first();
+  const listBox = await listPanel.boundingBox().catch(() => null);
+  const detailBox = await detailPanelNarrow.boundingBox().catch(() => null);
+  if (listBox && detailBox) {
+    // In single-column, one panel should be entirely below the other
+    const stacked = (listBox.y + listBox.height <= detailBox.y + 2) ||
+                    (detailBox.y + detailBox.height <= listBox.y + 2);
+    add('ALL', '[420] single-column stacked layout', stacked,
+      `list.bottom=${Math.round(listBox.y + listBox.height)} detail.top=${Math.round(detailBox.y)}`);
+  }
+
+  // -- Check 18: No button text truncation/overflow --
+  const buttons = page.locator('button');
+  const btnCount = await buttons.count();
+  let minWidth = Infinity;
+  for (let i = 0; i < Math.min(btnCount, 15); i++) {
+    const box = await buttons.nth(i).boundingBox().catch(() => null);
+    if (box && box.width < minWidth) minWidth = box.width;
+  }
+  add('ALL', '[420] all buttons ≥ 40px wide (no truncation)', minWidth >= 40,
+    `narrowest button: ${Math.round(minWidth)}px`);
+
+  // -- Check: No horizontal scroll --
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+  add('ALL', `[420] no horizontal overflow (scrollWidth=${scrollWidth} ≤ clientWidth=${clientWidth})`,
+    scrollWidth <= clientWidth + 2, `scrollWidth=${scrollWidth} clientWidth=${clientWidth}`);
+
+  // -- Check: detailPanel NOT sticky on narrow --
+  const positionNarrow = await detailPanelNarrow.evaluate(el => getComputedStyle(el).position).catch(() => '');
+  add('0003', '[420] detail panel not sticky on narrow viewport', positionNarrow === 'static',
+    `position=${positionNarrow}`);
+
+  await page.screenshot({ path: '/tmp/skillmgr_420x800_narrow.png', fullPage: true });
+  await page.close();
+}
+
+await browser.close();
+
+// ============================================================
+// Summary
+// ============================================================
+const passCount = results.filter(r => r.pass).length;
+const failCount = results.filter(r => !r.pass).length;
+console.log(`\n========== RESULTS: ${passCount}/${results.length} pass, ${failCount} fail ==========`);
+if (failCount > 0) {
+  console.log('FAILURES:');
+  results.filter(r => !r.pass).forEach(r => {
+    console.log(`  ✗ [${r.issue}] ${r.check}`);
+    console.log(`    → ${r.detail}`);
+  });
+}
+```
+
+### 文件路径与执行命令
+
+```bash
+# 写入脚本
+cat > /tmp/verify_ui.mjs << 'ENDSCRIPT'
+... (内容如上)
+ENDSCRIPT
+
+# === 执行顺序 ===
+# 1. 构建前端
+cd /Users/liangmingyang/project/skill-manager/web && npm run build && cd -
+
+# 2. 初始化 registry（如未初始化）
+cargo run -p skillmgr-cli -- --data-dir ./my-registry init 2>/dev/null || true
+
+# 3. 启动 serve（只记录 PID）
+cargo run -p skillmgr-cli -- --data-dir ./my-registry serve --addr 127.0.0.1:3000 &
+echo $! > /tmp/skillmgr_serve.pid
+sleep 5
+
+# 4. 健康检查
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/
+# 期望: 200
+
+# 5. 运行验收
+node /tmp/verify_ui.mjs
+
+# 6. 安全清理（只 kill 记录的 PID）
+SERVE_PID=$(cat /tmp/skillmgr_serve.pid 2>/dev/null)
+[ -n "$SERVE_PID" ] && kill -0 "$SERVE_PID" 2>/dev/null && kill "$SERVE_PID"
+rm -f /tmp/skillmgr_serve.pid /tmp/skillmgr_*.png /tmp/verify_ui.mjs
+```
+
+### 待触发条件
+
+该脚本基于**当前已部分实现的 DOM** 编写：
+- `.actionBar` / `.skillTable` / `.detailPanel` sticky 均已存在
+- 缺少 `.detailBody` 滚动容器（0003 的 "raw content 独立滚动" 当前会 **fail**）
+- 脚本可直接执行，准确反映当前实现状态
+
+### 选择器汇总
+
+| 目标 | 实际选择器（当前代码） |
+|------|----------------------|
+| Action Bar 容器 | `.actionBar > .actionBarRow` |
+| Install 输入 | `.actionBarRow form:first-of-type input` |
+| Search 输入 | `.actionBarRow input[placeholder*="Search"]` |
+| Batch 计数 | `.batchBadge` |
+| Publish Selected | `button:has-text("Publish Selected")` |
+| Mark Draft | `button:has-text("Mark Draft")` |
+| Sync | `.actionBarRow > button:has-text("Sync")` |
+| Adopt | `.actionBarRow > button:has-text("Adopt")` |
+| Export Targets | `button:has-text("Export Targets")` → `.exportPanel` |
+| 表格 | `table.skillTable tbody tr` |
+| 摘要列 | `td.colSummary` |
+| Checkbox | `input.packageCheck` |
+| 详情面板 | `.detailPanel` |
+| DetailBody 容器 | `.detailBody`（当前 JSX 中不存在） |

@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_c98f348e07ad",
+  "agent_name": "worker5-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "2a5154e4698c200fbf7f7336a4acbeb3dab238d14af7cfb38333d5f0af8d82c4",
+    "last_reply_at": "2026-07-05T06:33:19.701657+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-runtime/claude/completion/events/job_c98f348e07ad.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T06:33:19.701657+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "`/tmp/regression_ui.mjs` 已更新，新增 1024×768 视口 4 项检查：\n\n| 检查 | 断言 | 说明 |\n|------|------|------|\n| R13 | summary 列 ≥ 180px | 中屏下信息密度保障 |\n| R14 | 无横向 overflow | scrollWidth ≤ clientWidth+2 |\n| R15 | detail panel 在视口内 | 选中行后 detail 完全可见 |\n| R16 | 双列布局未塌陷 | list 和 detail 侧并排（非上下堆叠） |\n\n全量回归现覆盖 5 个 viewport、16 项检查。等待 worker1 完成后触发执行。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-runtime/claude/completion/events/job_c98f348e07ad.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 4,
+      "updated_at": "2026-07-05T06:33:19.701657+00:00"
+    },
+    "finished_at": "2026-07-05T06:33:19.701657+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "`/tmp/regression_ui.mjs` 已更新，新增 1024×768 视口 4 项检查：\n\n| 检查 | 断言 | 说明 |\n|------|------|------|\n| R13 | summary 列 ≥ 180px | 中屏下信息密度保障 |\n| R14 | 无横向 overflow | scrollWidth ≤ clientWidth+2 |\n| R15 | detail panel 在视口内 | 选中行后 detail 完全可见 |\n| R16 |...",
+  "updated_at": "2026-07-05T06:33:19.701657+00:00"
+}

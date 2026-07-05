@@ -1,0 +1,112 @@
+## 就绪：0001 + 0004 合并实现计划
+
+当前状态：等待 worker2 完成 0002 (Skill Table View)。0004 依赖 0001+0002，但 0001 的 ActionBar 设计中已内置了 0004 所需的全部批量操作 UI，因此两 issue 可合并为一个实现序列。
+
+---
+
+### 0004 需求覆盖分析
+
+| 0004 验收标准 | 0001 ActionBar 已有设计 | 额外工作 |
+|-------------|----------------------|---------|
+| 选中行显示计数 | `batchCount` span: `{selectedIds.size} selected` | 无 |
+| Publish Selected 在顶部 | 条件渲染在 `actionBarRow` 中 | 无 |
+| Mark Draft Selected 可用 | 条件渲染在 `actionBarRow` 中 | 无 |
+| 批量发布后刷新状态 | `batchPublish()` 已有 `await refresh()` | 无 |
+| 批量标记草稿后刷新 | `batchMarkDraft()` 已有 `await refresh()` | 无 |
+| 成功后清除选择 | 已有 `setSelectedIds(new Set())` | 无 |
+| 部分失败显示 failed ids | 已有错误信息拼接 | 可能需要更明显的提示 |
+| `npm run build` 通过 | — | 验证 |
+
+**结论：0004 的核心行为在现有代码中已完整实现，0001 ActionBar 将其提升到首屏。0004 作为独立 patch 的工作量极小，主要是：验证 0002 表格的 checkbox 与 ActionBar 的批量按钮协同正确。**
+
+---
+
+### 最终 Patch 计划（6 步，约 30 分钟）
+
+#### Patch 1/6：追加 ActionBar CSS
+
+`web/src/styles.css` — 末尾追加 ~100 行（见上轮清单第六节）。
+
+中间状态：`npm run build` 通过，页面无变化。
+
+#### Patch 2/6：编写 WorkbenchActionBar 组件
+
+`web/src/main.tsx` — 在 `App` 之前插入 `WorkbenchActionBar` 函数组件，接收全部 props。
+
+中间状态：`npm run build` 通过，组件未使用（TypeScript 允许定义未使用的函数组件）。
+
+#### Patch 3/6：接入 ActionBar，删除旧 tools
+
+`web/src/main.tsx`：
+- 新增 `const [showExports, setShowExports] = useState(false)`
+- 删除 `<section className="tools">` (596-695)
+- 删除 `<div className="batchBar">` (475-490)
+- 在 `syncMetrics` 和 `filters` 之间插入 `<WorkbenchActionBar ... />`
+
+中间状态：`npm run build` 通过，0001 功能完整。
+
+#### Patch 4/6：适配 0002 的 Skill Table
+
+`web/src/main.tsx`：
+- 确认 ActionBar 的 `selectedIds` / `onClearSelection` 与 0002 表格的 checkbox 绑定一致
+- 0002 表格的行点击应调用 `setSelectedId(id)`（选中并高亮），checkbox 调用 `toggleSelect(id)`（批量勾选）— 两者独立
+- 若 0002 将 `toggleSelect` 封装为不同签名，对齐即可
+
+中间状态：`npm run build` 通过，行选择与批量选择独立工作。
+
+#### Patch 5/6：0004 batch polish
+
+`web/src/main.tsx`：
+- 将 `batchCount` 文字改为更突出的视觉样式（蓝色背景徽章 `className="batchBadge"`）
+- 确认 `onClearSelection` 同时清除所有 checkbox（`setSelectedIds(new Set())`）
+- （可选）在 notice 区域对部分失败做出视觉区分：当前错误信息已包含 `"${ok} published, ${errors.length} errors: ..."`，无需改动
+
+`web/src/styles.css`：
+```css
+.batchBadge {
+  background: #2563eb;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+}
+```
+
+中间状态：`npm run build` 通过，0004 完成。
+
+#### Patch 6/6：手工功能验证
+
+```bash
+cd web && npm run dev
+```
+
+检查项：
+1. 首屏可见：Install 输入框、Search 输入框、Sync/Adopt 按钮、Export Targets toggle
+2. 勾选 2 行 → ActionBar 出现蓝色计数徽章 + Publish Selected / Mark Draft / Clear 按钮
+3. 点击 Export Targets → 折叠面板展开 Codex/Claude 输入
+4. 搜索 → 结果行出现在 ActionBar 下方
+5. 窄屏 (≤620px) → 按钮换行，无溢出
+6. 批量发布 → notice 反馈 + 选择自动清除
+7. `npm run build` 通过
+
+---
+
+### 文件变更范围
+
+| 文件 | 新增 | 删除 | 说明 |
+|------|------|------|------|
+| `web/src/main.tsx` | ~140 行 | ~125 行 | 组件定义 + 调用替换 tools+batchBar |
+| `web/src/styles.css` | ~110 行 | 0 | ActionBar 样式 + batchBadge |
+
+---
+
+### 不碰的内容
+
+- `crates/*` — 无后端变更
+- `docs/*` — 无文档变更
+- `web/src/main.tsx` 中 `api()`、`runAction()`、`batchPublish()`、`batchMarkDraft()` 等核心逻辑 — 全部复用
+
+---
+
+等待 worker2 完成信号后，按 Patch 1-6 顺序执行。

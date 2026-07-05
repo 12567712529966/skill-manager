@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_f31430fdc3cb",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "b58f0913f848349e16291d3ca301240500f7cc51436dd32ba8849ad22398c18b",
+    "last_reply_at": "2026-07-05T04:09:14.811903+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_f31430fdc3cb.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:09:14.811903+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_f31430fdc3cb is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_f31430fdc3cb-art_8b0894a00a5c4fea.txt\nBytes: 6342\nSHA256: 6a46b2b640f8883a7ee2a9e4851dfe7963fd002262fc4662e5a2ce9df200718f\n\nPreview:\n## 设计审查：`docs/issues/0002-skill-table-view.md`\n\n### 一、现有代码基线\n\n当前渲染结构（`main.tsx:491-524`）：\n\n- **列表项** = `packageRowWrap` div（checkbox + `packageRow` button），垂直排列，gap 8px\n- **每行信息**：仅 `name`（strong）+ `id`（small）+ `StatusBadge`\n- **详情面板**：通过 `selectedId` 控制，展示完整字段（name/version/type/scope/category/compatibility + description + tags + content）\n- **筛选状态**：`statusFilter` / `categoryFilter` / `tagFilter` / `nameFilter`，作用于 `filteredPackages`\n- **选择状态**：`selectedIds`（Set\\<string\\>），独立于筛选\n\n### 二、表格列映射分析\n\n要求的列：name/id、中文摘要、status、category/source、version\n\n| 列 | 数据来源 | 可行性 | 风险 |\n|---|---|---|---|\n| name/id | `pkg.name` + `pkg.id`，已有 | 直接 | `name` 可能为空，需兜底显示 id |\n| 中文摘要 | 前端生成，无后端改动 | 见下文第三节 | 模板化输出可能千篇一律 |\n| status | `pkg.status`，已有 | 直接 | 无 |\n| category/source | `pkg.category` 已有；\"source\" 无对应字段 | **中** | `Package` 类型中无 source 字段，`upstream` 在 API 响应中不存在 |\n| version | `pkg.version`，已有 | 直接 | 无 |\n\n**category/source 列的核心问题**：当前前端 `Package` 类型没有 `upstream` 字段。后端的 `packages` 表虽然有 `upstream` 列（JSON），但 `/api/packages` 端点是否返回它需要确认。如果 API 未返回，则只能用 `compatibility` 字段或 `tags` 中的 `\"imported\"` 来推断来源。建议先验证 API 响应结构，或在该 issue 中明确 source 的定义（Git URL？本地路径？compatibility 字符串？）。\n\n### 三、中文摘要生成规则建议\n\n由于约束是「前端纯展示、无 A\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_f31430fdc3cb.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:09:14.811903+00:00"
+    },
+    "finished_at": "2026-07-05T04:09:14.811903+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_8b0894a00a5c4fea",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_f31430fdc3cb-art_8b0894a00a5c4fea.txt",
+        "bytes": 6342,
+        "sha256": "6a46b2b640f8883a7ee2a9e4851dfe7963fd002262fc4662e5a2ce9df200718f",
+        "encoding": "utf-8",
+        "preview": "## 设计审查：`docs/issues/0002-skill-table-view.md`\n\n### 一、现有代码基线\n\n当前渲染结构（`main.tsx:491-524`）：\n\n- **列表项** = `packageRowWrap` div（checkbox + `packageRow` button），垂直排列，gap 8px\n- **每行信息**：仅 `name`（strong）+ `id`（small）+ `StatusBadge`\n- **详情面板**：通过 `selectedId` 控制，展示完整字段（name/version/type/scope/category/compatibility + description + tags + content）\n- **筛选状态**：`statusFilter` / `categoryFilter` / `tagFilter` / `nameFilter`，作用于 `filteredPackages`\n- **选择状态**：`selectedIds`（Set\\<string\\>），独立于筛选\n\n### 二、表格列映射分析\n\n要求的列：name/id、中文摘要、status、category/source、version\n\n| 列 | 数据来源 | 可行性 | 风险 |\n|---|---|---|---|\n| name/id | `pkg.name` + `pkg.id`，已有 | 直接 | `name` 可能为空，需兜底显示 id |\n| 中文摘要 | 前端生成，无后端改动 | 见下文第三节 | 模板化输出可能千篇一律 |\n| status | `pkg.status`，已有 | 直接 | 无 |\n| category/source | `pkg.category` 已有；\"source\" 无对应字段 | **中** | `Package` 类型中无 source 字段，`upstream` 在 API 响应中不存在 |\n| version | `pkg.version`，已有 | 直接 | 无 |\n\n**category/source 列的核心问题**：当前前端 `Package` 类型没有 `upstream` 字段。后端的 `packages` 表虽然有 `upstream` 列（JSON），但 `/api/packages` 端点是否返回它需要确认。如果 API 未返回，则只能用 `compatibility` 字段或 `tags` 中的 `\"imported\"` 来推断来源。建议先验证 API 响应结构，或在该 issue 中明确 source 的定义（Git URL？本地路径？compatibility 字符串？）。\n\n### 三、中文摘要生成规则建议\n\n由于约束是「前端纯展示、无 A\n...[truncated]",
+        "created_at": "2026-07-05T04:09:14.811903+00:00",
+        "expires_at": "2026-07-06T04:09:14.811903Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_f31430fdc3cb is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_f31430fdc3cb-art_8b0894a00a5c4fea.txt\nByte...",
+  "updated_at": "2026-07-05T04:09:14.811903+00:00"
+}

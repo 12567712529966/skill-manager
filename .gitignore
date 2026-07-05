@@ -1,8 +1,12 @@
 /target
 **/*.rs.bk
+__pycache__/
+*.py[cod]
 web/node_modules
 web/dist
-.ccb/
+.deploy/
+.ccb/**/provider-state/
+.ccb/shared-cache/
 my-registry/
 
 # Local registry data (never commit user databases)

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "worker2-coder",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_aeaa807e4121",
+  "status": "completed",
+  "reply": "13/13 cloud tests 全部通过。\n\n**修改文件**: `crates/skillmgr-server/src/lib.rs`\n\n**验收对照**:\n\n| # | 要求 | 代码位置 | 测试 |\n|---|---|---|---|\n| 1 | empty token → 401 fail-closed | L180-187，无 `next.run` bypass | `cloud_unauthorized_empty_token_401` |\n| 2 | `/api/mode` public, `/api/status` 需 auth | L189-193 `/api/mode` bypass | `cloud_token_gates_all_api_endpoints`: mode=200, status=401 |\n| 3 | project → 403 | L552 `reject_in_cloud` | `cloud_project_returns_403` |\n| 4 | discover-targets → 403 | L601-605 `State` + `reject_in_cloud` | `cloud_discover_targets_returns_403` |\n| 5 | `/api/status` 无 token → 401 | 无 status bypass | 包含在 `cloud_token_gates_all_api_endpoints` |\n\n**剩余风险**: 无。所有修改已落地，13 个 cloud tests 覆盖全部路径。",
+  "session_id": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/57bd5f71-62b6-4d7c-a89d-7c70053fd213.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T11:06:10.783793+00:00"
+}

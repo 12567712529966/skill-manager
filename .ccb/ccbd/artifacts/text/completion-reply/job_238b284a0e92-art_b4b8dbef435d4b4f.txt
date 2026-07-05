@@ -1,0 +1,89 @@
+## 重构防回归检查表: 0004 Batch Selection Polish
+
+### 涉及的状态和函数
+
+| 名称 | 类型 | 作用 |
+|------|------|------|
+| `selectedIds` | `Set<string>` | 当前选中的 package id 集合 |
+| `toggleSelect(id)` | function | 切换单个 id 的选中状态 |
+| `batchPublish()` | async | 逐个发布选中项，处理部分失败 |
+| `batchMarkDraft()` | async | 逐个标为草稿，处理部分失败 |
+| `busy` | `boolean` | 全局操作进行中标志 |
+| `notice` | `Notice \| null` | 操作结果反馈 |
+| `refresh()` | async | 重新拉取 status/settings/packages |
+| `filteredPackages` | `Package[]` | 受过滤器影响的可见列表 |
+
+### 回归检查清单
+
+#### A. 选中状态完整性
+
+- [ ] **A1. 勾选框仍然渲染**: 0002 表格每行必须有 `<input type="checkbox">`，`checked={selectedIds.has(pkg.id)}`，`onChange={() => toggleSelect(pkg.id)}`
+- [ ] **A2. `toggleSelect` 不可变更新**: 确认仍使用 `setSelectedIds(prev => new Set(prev)...)` 模式，不能直接 mutate `selectedIds`
+- [ ] **A3. 点击行 = 查看详情，点击勾选框 = 切换选中**: `onClick` 在 checkbox 上仍有 `e.stopPropagation()`，防止勾选时意外切换详情面板
+- [ ] **A4. `selectedIds` 不随过滤器变化**: 过滤 `filteredPackages` 时不能重置 `selectedIds`，也不能只渲染可见项的选中状态
+
+#### B. batchBar → Action Bar 迁移
+
+- [ ] **B1. 条件渲染不丢失**: `selectedIds.size > 0` 仍然是 Action Bar 中 batch 按钮组的显示条件
+- [ ] **B2. Publish Selected 按钮绑定**: `onClick={batchPublish}`，`disabled={busy || selectedIds.size === 0}`
+- [ ] **B3. Mark Draft Selected 按钮绑定**: `onClick={batchMarkDraft}`，`disabled={busy || selectedIds.size === 0}`
+- [ ] **B4. Clear 按钮绑定**: `onClick={() => setSelectedIds(new Set())}`，`disabled={busy}`
+- [ ] **B5. Selected count 显示**: `{selectedIds.size} selected` 文本可见，数字随选中/取消实时更新
+- [ ] **B6. 旧 batchBar 代码彻底删除**: 不能同时在两处渲染 batch 按钮组
+
+#### C. batchPublish 行为
+
+- [ ] **C1. 空选择提前返回**: `if (selectedIds.size === 0) return;` 仍在函数顶部（防止清空后的竞态）
+- [ ] **C2. 串行调用不变**: `for (const id of ids)` 逐个调用 `/api/packages/${id}/publish`（不要意外改成并行，并行不会破坏功能但会改变服务端压力特征）
+- [ ] **C3. 成功计数**: `ok++` 在 `try` 块内，不因单次失败中断循环
+- [ ] **C4. 失败收集**: `errors.push(\`${id}: ${message}\`)` 在 `catch` 块内，包含 id 和错误信息
+- [ ] **C5. 清空选择**: `setSelectedIds(new Set())` 在所有 API 调用完成后、refresh 之前或之后执行
+- [ ] **C6. 刷新数据**: `await refresh()` 在清空选择后执行，确保列表反映最新状态
+- [ ] **C7. busy 释放**: `setBusy(false)` 在 finally 等效位置（当前在函数末尾），即使 refresh 失败也要释放
+- [ ] **C8. notice 三路分支**: 全部成功 → ok、部分成功 → ok+errors、全部失败 → 新文案（如纳入 ok===0 优化）
+
+#### D. batchMarkDraft 行为
+
+- [ ] **D1-D7**: 与 batchPublish 的 C1-C7 完全对称检查
+- [ ] **D8**: notice 文案使用 "marked draft" 而非 "published"
+
+#### E. busy 状态互锁
+
+- [ ] **E1. 操作中所有 batch 按钮 disabled**: Publish Selected、Mark Draft Selected、Clear 在 `busy === true` 时均不可点击
+- [ ] **E2. 操作中勾选框不锁定**: checkbox 不应受 `busy` 影响（用户可以边操作边调整选择，虽然当前操作只作用于开始时的快照 `const ids = [...selectedIds]`）
+- [ ] **E3. busy 不会永久卡住**: 确认 `setBusy(false)` 在所有代码路径（成功、失败、异常）都能到达
+
+#### F. notice 反馈
+
+- [ ] **F1. notice 区域仍在 DOM 中**: Action Bar 重构后 notice 的渲染位置不变（当前在 header 下方、metrics 上方 L374）
+- [ ] **F2. notice 自动消失或持久**: 当前 notice 持久显示直到下次操作覆盖。确认这个行为不因重构改变（没有意外引入 auto-dismiss）
+- [ ] **F3. 错误 notice 中 id 可读**: 部分失败时 notice text 包含具体的 `package-id: error message`，不被截断或省略
+
+#### G. 过滤器与选中交互
+
+- [ ] **G1. 过滤不重置选中**: 切换 status/name/category/tag 过滤器时 `selectedIds` 保持不变
+- [ ] **G2. 过滤后 batch 按钮仍可操作隐藏项**: 选中的包即使被过滤器隐藏，batch 操作仍对其生效（这是 0004 的设计意图，不应改变）
+- [ ] **G3. (可选) hidden selected 视觉提示**: 如果实现了 "3 selected (2 filtered)" 提示，确认只在确实有隐藏选中项时显示
+
+#### H. 端到端场景
+
+按此顺序手动验证一次：
+
+- [ ] **H1. 快乐路径**: 选中 3 个 draft → Publish Selected → 列表刷新 → 3 个变为 published → 选择清空 → notice 绿色 "3 published."
+- [ ] **H2. 部分失败**: 选中 2 个 → 模拟一个 API 失败 → notice 红色 → 成功的那个已刷新 → 失败的 id 出现在 notice 中
+- [ ] **H3. 全部失败**: 选中 2 个 → 两个都失败 → notice 红色 → 文案不含 "0 published" 字样（如纳入优化）
+- [ ] **H4. Mark Draft 往返**: 选中 2 个 published → Mark Draft Selected → 刷新 → 2 个变为 draft
+- [ ] **H5. Clear 取消选择**: 选中 3 个 → 点 Clear → batch 按钮组消失 → 选中数为 0
+- [ ] **H6. busy 防重复**: 快速双击 Publish Selected → 第二次点击无效果（disabled）
+- [ ] **H7. 过滤器下选中**: 选中 3 个 → 切换 status 过滤器 → batch 按钮仍在 → 操作仍对 3 个生效
+- [ ] **H8. `npm run build`**: 构建无错误
+
+### 总结
+
+检查表共 **8 组 30+ 项**，核心原则三条：
+
+1. **状态不丢**: `selectedIds`、`busy`、`notice` 三者的读写路径不能被重构截断
+2. **交互不降级**: 勾选框 → 选中 → batch 按钮 → 操作 → 清空 → 刷新 → 反馈，这条链路每一步都必须完整
+3. **边界不退化**: 空选择、部分失败、全部失败、过滤器遮挡四种边界的行为保持正确
+
+最可能引入回归的点是 **B 组**（batchBar 迁移到 Action Bar 时漏绑事件或条件渲染错误）和 **G 组**（0002 表格实现时意外让过滤器重置选中状态）。这两组应作为 code review 的重点。

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_activity",
+  "project_id": "e3c5147c935f61408c88eb562940cb48543bdd0d0105da4d6a07999b5e6cf278",
+  "agent_name": "worker1-coder",
+  "provider": "claude",
+  "state": "pending",
+  "source": "claude_hook",
+  "event_name": "Notification",
+  "ccb_session_id": "ccb-worker1-coder-f30004c90c9c",
+  "runtime_dir": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude",
+  "pane_id": "%3",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "provider_session_id": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+  "provider_turn_id": null,
+  "model": null,
+  "updated_at": "2026-07-05T10:54:20.734857Z",
+  "diagnostics": {}
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "worker4-coder",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_0c64212b8a0a",
+  "status": "completed",
+  "reply": "清理完成。\n\n| 进程 | PID | 结果 |\n|------|-----|------|\n| worker2 cargo test (第一轮) | 37872 / parent 37870 | 已终止 |\n| worker2 cargo test (CCB 重试) | 40847 / parent 40845 | 已终止 |\n| worker1 cargo test `-- cloud` | 32226 / parent 32224 | **保留运行中** (1h28m) |\n\n仅剩 worker1 的 targeted cloud test，无 worker2 进程竞争锁。",
+  "session_id": "72d59929-e619-4081-b43f-ea7ae96ed17f",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker4-coder/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/72d59929-e619-4081-b43f-ea7ae96ed17f.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T10:49:30.351859+00:00"
+}

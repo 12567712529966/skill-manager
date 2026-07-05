@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_042efc5042e5",
+  "agent_name": "worker3-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "1beef79d19896dd562649c51f56bac95e0a9eb808da57aa626ddd04000458dd0",
+    "last_reply_at": "2026-07-05T11:12:29.204637+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_042efc5042e5.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 9,
+      "updated_at": "2026-07-05T11:12:29.204637+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "Invalid mode rejected correctly. All done. Here's the summary:\n\n---\n\n## P0/P1 Rework — Complete\n\n### 1) Serve cloud mode (`--mode cloud`)\n\n- Replaced `--cloud-token` with `--mode <local|cloud>` (default: `local`)\n- Cloud mode reads token from `SKILLMGR_TOKEN` env var — no plaintext CLI token\n- Warns if `SKILLMGR_TOKEN` is unset but still starts (allows token-less cloud for dev)\n\n```\nskillmgr serve --mode cloud          # reads SKILLMGR_TOKEN\nskillmgr serve --mode local          # explicit local (same as default)\nskillmgr serve                       # defaults to local\n```\n\n### 2) Cloud Pull fetch uses published-only endpoint\n\n- Already calls `GET /api/published` (not `/api/packages`)\n- Removed redundant `PackageStatus::Published` client-side filter — server already filters\n- Kept `PackageType::Skill` filter — server's `/api/published` returns all package types\n\n### 3-6) Already compliant / verified\n\n| Concern | Status |\n|---------|--------|\n| PullReport JSON has `dry_run` + `skipped_conflicts` | Both present, all refs plural |\n| No duplicate `pull.rs` | Only `cloud_pull.rs` exists, `lib.rs` exports single path |\n| Token never in query param | `Authorization: Bearer` header only |\n| `cargo build --workspace` | Pass |\n| `cargo test --workspace` | 176 passed, 0 failed |\n\n### Changed files\n\n- `crates/skillmgr-cli/src/main.rs` — Serve command `--cloud-token` → `--mode`\n- `crates/skillmgr-core/src/cloud_pull.rs` — removed redundant status filter in `fetch_published_packages`",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_042efc5042e5.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 9,
+      "updated_at": "2026-07-05T11:12:29.204637+00:00"
+    },
+    "finished_at": "2026-07-05T11:12:29.204637+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "Invalid mode rejected correctly. All done. Here's the summary:\n\n---\n\n## P0/P1 Rework — Complete\n\n### 1) Serve cloud mode (`--mode cloud`)\n\n- Replaced `--cloud-token` with `--mode <local|cloud>` (default: `local`)\n- Cloud mode reads token fr...",
+  "updated_at": "2026-07-05T11:12:29.204637+00:00"
+}

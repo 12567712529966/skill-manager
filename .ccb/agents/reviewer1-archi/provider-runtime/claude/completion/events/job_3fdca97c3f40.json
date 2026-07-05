@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "reviewer1-archi",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_3fdca97c3f40",
+  "status": "completed",
+  "reply": "确认，三项均未修复。以下是针对 issue 验收标准的逐条判定：\n\n---\n\n## 最终判定\n\n### P0：Token fail-open（违反 issue L20）\n\n**代码** `lib.rs:180-184`：\n```rust\nlet Some(expected) = token.as_ref().filter(|t| !t.is_empty()) else {\n    return next.run(req).await;  // ← 空 token → 全部放行\n};\n```\n\n**Issue 要求**：「In cloud Registry Serving Mode, `/api/*` requires Cloud API Authentication.」\n\n**现实**：`--cloud-token \"\"` 或环境变量缺失 → 所有 `/api/*` 公开可访问，无任何告警。\n\n**判定：P0。** 必须改为 fail-closed：token 为空时拒绝所有 `/api/*` 请求（返回 401），仅保留 `/api/mode` 放行。删除「defend against misconfiguration」注释——这正是它未能防御的场景。\n\n---\n\n### P1：`/api/status` 免认证（部分违反 issue L20）\n\n**代码** `lib.rs:188-189`：\n```rust\nif req.uri().path() == \"/api/mode\" || req.uri().path() == \"/api/status\" {\n    return next.run(req).await;\n}\n```\n\n**分析**：\n\n| 端点 | 免认证是否必要 | 泄露内容 |\n|---|---|---|\n| `/api/mode` | **是**（Web UI 鸡和蛋问题） | `{\"mode\":\"cloud\"}` — 无害 |\n| `/api/status` | **否**（无必要性） | `data_dir` 路径、`package_count`、`managed_file_count` |\n\n**判定：P1。** `/api/mode` 保留免认证（作为已记录的例外），`/api/status` 移入 token gate。如 Web UI 在认证前需基本状态，由 `/api/mode` 扩展返回 `{mode, initialized}` 两个字段。\n\n---\n\n### P1：`/api/project` 和 `/api/settings/discover-targets` 未加 cloud guard（违反 issue L41）\n\n**现状**：\n\n| 端点 | `reject_in_cloud` | 在 cloud mode 下的行为 |\n|---|---|---|\n| `/api/sync` (L603) | ✓ | 403 |\n| `/api/adopt` (L623) | ✓ | 403 |\n| `/api/settings` PUT (L579) | ✓ | 403 |\n| `/api/project` (L549) | **✗** | 接受任意 `?root=` 参数读取服务器 `.skillmgr/config.toml` |\n| `/api/settings/discover-targets` (L599) | **✗** | 扫描服务器 `$HOME` 查找 Codex/Claude 目录 |\n\n**Issue 要求**：「No client upload, push, project-specific pull, or Web UI skill content editing is added in this slice.」且 PRD 明确「Cloud Web UI does not perform Machine-Local Export Operations.」\n\n`/api/project` 和 `/api/settings/discover-targets` 是**纯粹的 Machine-Local 操作**——它们读取服务器文件系统信息，在 cloud mode 下无业务意义且泄露路径。\n\n**判定：P1。** 两个 handler 开头各加一行 `if let Some(resp) = reject_in_cloud(&state) { return resp; }`。\n\n---\n\n### 汇总\n\n| # | 问题 | 状态 | 等级 | 修复行数 |\n|---|---|---|---|---|\n| 1 | 空 token → fail-open 放行全部 | **未修** | **P0** | 删除 L180-184 的 early return |\n| 2 | `/api/status` 免认证 | **未修** | P1 | 从 L188 的 bypass 列表中移除 |\n| 3 | `/api/project` 无 cloud guard | **未修** | P1 | 在 L549 handler 开头加 `reject_in_cloud` |\n| 4 | `/api/settings/discover-targets` 无 cloud guard | **未修** | P1 | 在 L599 handler 开头加 `reject_in_cloud` |\n\n**`/api/mode` 保留免认证** — 作为已记录的 PRD 例外，是 Web UI 启动的必要条件。",
+  "session_id": "871a4135-c492-4fd3-b42e-0390be5c9ec6",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer1-archi/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/871a4135-c492-4fd3-b42e-0390be5c9ec6.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T10:38:10.534426+00:00"
+}

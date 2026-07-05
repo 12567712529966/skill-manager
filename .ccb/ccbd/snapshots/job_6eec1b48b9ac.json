@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_6eec1b48b9ac",
+  "agent_name": "worker1-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "da971f09d083d563d78642ca22fb03fb97568d82aeaa6a97024a2e008a98578a",
+    "last_reply_at": "2026-07-05T05:55:48.777084+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_6eec1b48b9ac.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 5,
+      "updated_at": "2026-07-05T05:55:48.777084+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "修复完成。总结：\n\n**改动**：`batchPublish` 和 `batchMarkDraft` 中 `await refresh()` + `setNotice` 用 `try/catch/finally` 包裹。\n\n- `setSelectedIds(new Set())` — 在 try 之前执行，无论 refresh 成败都清除选中\n- `setBusy(false)` — 在 `finally` 块中，保证任何异常路径都释放 busy\n- refresh 失败时 — catch 分支生成带 `kind: \"error\"` 的 notice，文案保留了全部成功/部分失败/全部失败三层语义，并附加 refresh 失败原因\n- 不改变 API 调用顺序，不改 CSS\n- `npm run build` PASS",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_6eec1b48b9ac.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 5,
+      "updated_at": "2026-07-05T05:55:48.777084+00:00"
+    },
+    "finished_at": "2026-07-05T05:55:48.777084+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "修复完成。总结：\n\n**改动**：`batchPublish` 和 `batchMarkDraft` 中 `await refresh()` + `setNotice` 用 `try/catch/finally` 包裹。\n\n- `setSelectedIds(new Set())` — 在 try 之前执行，无论 refresh 成败都清除选中\n- `setBusy(false)` — 在 `finally` 块中，保证任何异常路径都释放 busy\n- refresh 失败时...",
+  "updated_at": "2026-07-05T05:55:48.777084+00:00"
+}

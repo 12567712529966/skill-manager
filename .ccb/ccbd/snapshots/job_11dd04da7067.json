@@ -1,0 +1,73 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_11dd04da7067",
+  "agent_name": "reviewer1-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "851c95763e289996d319c69b04e1cac0977c9ecb02bda4a95131e0c018db229b",
+    "last_reply_at": "2026-07-05T06:32:12.965319Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_11dd04da7067",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T06:32:12.965319Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "CCB completion reply for job job_11dd04da7067 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_11dd04da7067-art_cccfed8fd81a489a.txt\nBytes: 5563\nSHA256: 77ac3f0d8ad0307a3dd0a5fc453582e2719ae9d864e5104889cd444688d17419\n\nPreview:\n与前一版本 diff 比对完毕。以下是完整结论。\n\n---\n\n## Worker1 大屏实现 — 对抗性审查\n\n### 变更摘要\n\n| 变更 | 旧值 | 新值 |\n|---|---|---|\n| `max-width` | 1320px | **1800px** |\n| grid min | 620 / 360 | **500 / 420** |\n| grid fr | 1.4fr / 0.8fr | **1.3fr / 0.8fr** |\n| panel | — | `box-shadow: 0 1px 3px rgba(0,0,0,0.04)` |\n| actionBar | — | `box-shadow: 0 1px 3px rgba(0,0,0,0.04)` |\n| :root bg | #eef2f5 | **#e8ecf1** |\n| table hover | #f6f9fc | **#f1f5f9** |\n| main | — | `tabIndex={-1}` + `outline: none` |\n\n---\n\n### P0 检查（全部通过）\n\n| 红线 | 判据 | 结果 |\n|---|---|---|\n| 1366 行数 ≥15 | 垂直空间预算不变，~25 行 | **PASS** |\n| 420px 44px touch | 未触及 ≤620px media query | **PASS** |\n| Detail visible | grid stretch + tableWrap overflow 不变 | **PASS** |\n| Batch busy finally | `batchPublish`/`batchMarkDraft` 代码未变 | **PASS** |\n| max-width 存在 | 1800px ∈ [1200, 1800] | **PASS** |\n\n---\n\n### P1 逐条审查\n\n#### P1-1：摘要列 ≥180px（1024px 视口）— **FAIL**\n\n**计算**：\n\n| 视口 | 内容 | 可用(grid−gap) | fr计算 | detail clamp | 表格面板 | 表宽 | colSummary |\n|---|---|---|---|---|---|---|---|\n| 1024px | 976px | 960px | 457.1/fr | 420min | **540px** | 520px | **168px** |\n| 1100px | 1052px | 1036px | 493.3/fr | 420min | 616px | 596px | 220px |\n| 1366px | 1318px | 1302px | 620/fr | 496 (OK) | 806\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_11dd04da7067",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T06:32:12.965319Z"
+    },
+    "finished_at": "2026-07-05T06:32:12.965319Z",
+    "diagnostics": {
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_cccfed8fd81a489a",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_11dd04da7067-art_cccfed8fd81a489a.txt",
+        "bytes": 5563,
+        "sha256": "77ac3f0d8ad0307a3dd0a5fc453582e2719ae9d864e5104889cd444688d17419",
+        "encoding": "utf-8",
+        "preview": "与前一版本 diff 比对完毕。以下是完整结论。\n\n---\n\n## Worker1 大屏实现 — 对抗性审查\n\n### 变更摘要\n\n| 变更 | 旧值 | 新值 |\n|---|---|---|\n| `max-width` | 1320px | **1800px** |\n| grid min | 620 / 360 | **500 / 420** |\n| grid fr | 1.4fr / 0.8fr | **1.3fr / 0.8fr** |\n| panel | — | `box-shadow: 0 1px 3px rgba(0,0,0,0.04)` |\n| actionBar | — | `box-shadow: 0 1px 3px rgba(0,0,0,0.04)` |\n| :root bg | #eef2f5 | **#e8ecf1** |\n| table hover | #f6f9fc | **#f1f5f9** |\n| main | — | `tabIndex={-1}` + `outline: none` |\n\n---\n\n### P0 检查（全部通过）\n\n| 红线 | 判据 | 结果 |\n|---|---|---|\n| 1366 行数 ≥15 | 垂直空间预算不变，~25 行 | **PASS** |\n| 420px 44px touch | 未触及 ≤620px media query | **PASS** |\n| Detail visible | grid stretch + tableWrap overflow 不变 | **PASS** |\n| Batch busy finally | `batchPublish`/`batchMarkDraft` 代码未变 | **PASS** |\n| max-width 存在 | 1800px ∈ [1200, 1800] | **PASS** |\n\n---\n\n### P1 逐条审查\n\n#### P1-1：摘要列 ≥180px（1024px 视口）— **FAIL**\n\n**计算**：\n\n| 视口 | 内容 | 可用(grid−gap) | fr计算 | detail clamp | 表格面板 | 表宽 | colSummary |\n|---|---|---|---|---|---|---|---|\n| 1024px | 976px | 960px | 457.1/fr | 420min | **540px** | 520px | **168px** |\n| 1100px | 1052px | 1036px | 493.3/fr | 420min | 616px | 596px | 220px |\n| 1366px | 1318px | 1302px | 620/fr | 496 (OK) | 806\n...[truncated]",
+        "created_at": "2026-07-05T06:32:12.965319Z",
+        "expires_at": "2026-07-06T06:32:12.965319Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_11dd04da7067 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_11dd04da7067-art_cccfed8fd81a489a.txt\nByte...",
+  "updated_at": "2026-07-05T06:32:12.965319Z"
+}

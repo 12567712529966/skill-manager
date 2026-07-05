@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "record_type": "ccbd_project_namespace_state",
+  "project_id": "e3c5147c935f61408c88eb562940cb48543bdd0d0105da4d6a07999b5e6cf278",
+  "namespace_epoch": 3,
+  "tmux_socket_path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/tmux.sock",
+  "tmux_session_name": "ccb-skill-manager-e3c5147c",
+  "layout_version": 3,
+  "layout_signature": "bf27c46efcbc493a8da9460fb329a2981094872b93527682e161dcef6e6acec0",
+  "control_window_name": "__ccb_ctl",
+  "control_window_id": null,
+  "workspace_window_name": "main",
+  "workspace_window_id": "@0",
+  "workspace_epoch": 1,
+  "ui_attachable": true,
+  "last_started_at": "2026-07-05T10:18:05.444940Z",
+  "last_destroyed_at": "2026-07-05T09:52:30.318283Z",
+  "last_destroy_reason": "stop_all"
+}

@@ -1,0 +1,113 @@
+## 第二轮对抗性复核：Reviewer2 返工后
+
+### 一、`/api/mode` 和 `/api/status` 免认证 —— P0 还是可接受？
+
+**代码**（`lib.rs:188-189`）：
+```rust
+if req.uri().path() == "/api/mode" || req.uri().path() == "/api/status" {
+    return Ok(next.run(req).await);
+}
+```
+
+**PRD 字面**：「`/api/*` must not be left open in cloud mode.」
+
+**分析**：
+
+| 端点 | 泄露内容 | 必要性 |
+|---|---|---|
+| `/api/mode` | `{"mode":"cloud"}` — 仅一个字符串 | Web UI 必须先知道是 cloud mode 才能弹出 token 输入框 — **鸡和蛋问题** |
+| `/api/status` | `data_dir`、`package_count`、`sync_manifest_exists`、`managed_file_count` — **服务器文件系统路径和业务数据** | 无必要性 — Web UI token 对话框不需要这些信息 |
+
+**判定：P1 文档+实现偏差，非 P0。**
+
+- `/api/mode` 的绕过是**必需的** — 没有它 Web UI 无法在 cloud mode 下启动。PRD 应更新为此例外做文档记录。
+- `/api/status` 的绕过是**不必须的** — 应纳入 token gate。如果 Web UI 在未认证时需要 status 数据，应添加一个精简端点（如 `/api/mode` 扩展返回 `{mode, initialized}` 两个字段），而非开放完整的 `/api/status`。
+
+**结论**：`/api/mode` → 可接受（需更新 PRD）；`/api/status` → 应纳入 token gate 或替换为精简端点。
+
+---
+
+### 二、Reviewer2 逐项复核
+
+#### 1. Token fail-closed — **FAIL（未修复）**
+
+**代码**（`lib.rs:180-184`）：
+```rust
+if expected.is_none() || expected.as_deref() == Some("") {
+    return Ok(next.run(req).await);  // ← 全部放行！
+}
+```
+
+`--cloud-token ""` 或环境变量未设置导致空字符串 → **所有请求静默绕过认证**。这是 fail-open，不是 fail-closed。
+
+**判定：P0。** 返工未完成。
+
+**最小修复**：移除空 token 放行逻辑。如果 token 为空，应拒绝所有 `/api/*` 请求（返回 401），除了 `/api/mode`。
+
+#### 2. `/api/settings/discover-targets` 403 — **FAIL（未修复）**
+
+**代码**（`lib.rs:599-601`）：
+```rust
+async fn settings_discover_targets_handler() -> Response {
+    Json(core::discover_export_targets()).into_response()
+    // ← 无 reject_in_cloud() 调用
+}
+```
+
+在 cloud mode 下此端点扫描**服务器**的 `$HOME` 和 `$XDG_CONFIG_HOME` 寻找 Codex/Claude 目录。对云端部署毫无意义，且泄露服务器文件系统信息。
+
+**判定：P1。** 返工未完成。需加 `reject_in_cloud(state)?.into_response()` 在最前面。
+
+#### 3. `/api/project` 403 — **FAIL（未修复）**
+
+**代码**（`lib.rs:549-570`）：
+```rust
+async fn project_report_handler(
+    State(state): State<AppState>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Response {
+    let root = match params.get("root")... {
+        Some(root) => PathBuf::from(root),  // ← 接受任意路径参数
+        ...
+    };
+    match core::project_report(&state.config.data_dir, &root).await { ... }
+    // ← 无 reject_in_cloud() 调用
+}
+```
+
+接受任意 `?root=` 参数，读取服务器上该路径的 `.skillmgr/config.toml`。cloud mode 下应完全禁用。
+
+**判定：P1。** 返工未完成。需加 `reject_in_cloud(state)?.into_response()` 在最前面。
+
+#### 4. PullReport `dry_run` / 重复实现 — **PASS**
+
+`PullReport` 定义在 `cloud_pull.rs:112-166`，单一定义：
+- `dry_run: bool` — 控制是否实际写入文件和更新清单
+- `skipped_conflicts: Vec<PullConflict>` — 记录不在清单中的已有文件
+- `execute_pull()` 正确处理 dry_run 跳过逻辑
+
+无重复实现。客户端额外做了一次 `Published + Skill` 二次过滤，属纵深防御。**PASS。**
+
+#### 5. `/api/published` 端点 — **PASS**
+
+- 服务端：`list_published_handler` → `filter(|p| p.status == PackageStatus::Published)` → 正确
+- 客户端：`fetch_published_packages` → 二次过滤 `p.status == Published && p.package_type == Skill` → 纵深防御
+- Token gate：挂载在 `/api/*` router 上，cloud mode 自动生效
+
+**PASS。**
+
+---
+
+### 最终清单
+
+| # | Reviewer2 项 | 状态 | 等级 |
+|---|---|---|---|
+| 1 | `/api/mode` 免认证 | **可接受** | P1 doc gap |
+| 2 | `/api/status` 免认证 | **需修复** | P1 |
+| 3 | Token fail-closed（空 token ≠ 放行） | **FAIL** | **P0** |
+| 4 | `/api/settings/discover-targets` 无 403 | **FAIL** | P1 |
+| 5 | `/api/project` 无 403 | **FAIL** | P1 |
+| 6 | PullReport dry_run / 重复实现 | **PASS** | — |
+| 7 | `/api/published` 数据正确 | **PASS** | — |
+
+**仍需返工**：3 项（1 个 P0 + 2 个 P1）。其余 4 项通过。

@@ -1,0 +1,73 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_0e054f48b874",
+  "agent_name": "worker3-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "d9f3e09831d6409855e34fadef707a7aa143bcc264d284f2ec83facdda34f020",
+    "last_reply_at": "2026-07-05T11:02:37.322465Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_0e054f48b874",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 30,
+      "updated_at": "2026-07-05T11:02:37.322465Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "CCB completion reply for job job_0e054f48b874 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_0e054f48b874-art_3ac69a502be64704.txt\nBytes: 5946\nSHA256: 14694976bb40c756f542dbff4189be911812e707a00388f5b13da62873e7b13d\n\nPreview:\nLet me explore the codebase structure first.\nNow let me read the settings and sync modules, plus the model and ADR docs.\nNow I have a complete picture. Let me start implementing.\nFirst, let me add `reqwest` to core's dependencies and create the cloud pull module.\nNow let me create the core cloud pull module.\nNow let me update `lib.rs` to export the new module, and update the CLI to add the `cloud` command.\nNow let me update the CLI to add the `cloud` command.\nNow add the handler logic for the `Cloud` command.\nNow I need to add the `print_pull_report` helper function. Let me add it at the end of the file.\nLet me try building to check for compilation errors.\nBuild passes. Now let me run the tests.\nAll 172 unit tests pass (120 core + 52 server). The only failure is a pre-existing doc-test configuration issue (`can't find crate for sqlx`), unrelated to our changes. Let me run `cargo fmt` and a representative `cargo run` test.\nFormat check passes. Now let me run a representative `cargo run` test with a throwaway data dir.\nThe linter renamed `skipped_conflict` to `skipped_conflicts` in the struct definition. Let me fix all references.\nI need to fix the references in the test and CLI code\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_0e054f48b874",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 30,
+      "updated_at": "2026-07-05T11:02:37.322465Z"
+    },
+    "finished_at": "2026-07-05T11:02:37.322465Z",
+    "diagnostics": {
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_3ac69a502be64704",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_0e054f48b874-art_3ac69a502be64704.txt",
+        "bytes": 5946,
+        "sha256": "14694976bb40c756f542dbff4189be911812e707a00388f5b13da62873e7b13d",
+        "encoding": "utf-8",
+        "preview": "Let me explore the codebase structure first.\nNow let me read the settings and sync modules, plus the model and ADR docs.\nNow I have a complete picture. Let me start implementing.\nFirst, let me add `reqwest` to core's dependencies and create the cloud pull module.\nNow let me create the core cloud pull module.\nNow let me update `lib.rs` to export the new module, and update the CLI to add the `cloud` command.\nNow let me update the CLI to add the `cloud` command.\nNow add the handler logic for the `Cloud` command.\nNow I need to add the `print_pull_report` helper function. Let me add it at the end of the file.\nLet me try building to check for compilation errors.\nBuild passes. Now let me run the tests.\nAll 172 unit tests pass (120 core + 52 server). The only failure is a pre-existing doc-test configuration issue (`can't find crate for sqlx`), unrelated to our changes. Let me run `cargo fmt` and a representative `cargo run` test.\nFormat check passes. Now let me run a representative `cargo run` test with a throwaway data dir.\nThe linter renamed `skipped_conflict` to `skipped_conflicts` in the struct definition. Let me fix all references.\nI need to fix the references in the test and CLI code\n...[truncated]",
+        "created_at": "2026-07-05T11:02:37.322465Z",
+        "expires_at": "2026-07-06T11:02:37.322465Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_0e054f48b874 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_0e054f48b874-art_3ac69a502be64704.txt\nByte...",
+  "updated_at": "2026-07-05T11:02:37.322465Z"
+}

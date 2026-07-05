@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_c635a6d8c550",
+  "agent_name": "worker1-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "54e0962e69c941dc8427ef71e1cfb3848841f2211a7a4b8d8e02ef2db6d1dba6",
+    "last_reply_at": "2026-07-05T04:31:38.752218+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_c635a6d8c550.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T04:31:38.752218+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "所有验证通过，无回归。\n\n## 修复报告\n\n### 根本原因\n\n页面采用自然高度布局，表格区域无高度约束。所有 chrome 元素（topbar、notice、metrics、ActionBar、filters、panel header）消耗顶部空间后，剩余高度不足以显示 15 行。同时 ActionBar 在 1366px 宽度下可能因 `flex-wrap` 产生两行折叠。\n\n### 修复策略（两管齐下）\n\n**A. 全视口弹性布局** — `main` 改为 `flex column; min-height: 100%`，`.layout` 设 `flex: 1; min-height: 0` 填充全部剩余高度，`.listPanel` 内部 flex column + `.tableWrap` 设 `overflow-y: auto` 实现表格区域内滚动。无论 chrome 多高，表格区自动获得全部剩余视口空间。\n\n**B. 全面压缩 chrome** — 所有元素减少 padding/margin/font-size：\n\n| 元素 | 旧值 | 新值 | 节省 |\n|------|------|------|------|\n| main padding | 24px | 12px | 12px |\n| h1 font-size | 28px | 22px | ~8px |\n| notice margin+padding | 18+24px | 8+16px | 18px |\n| metrics margin | 10+10px | 6+6px | 8px |\n| ActionBar padding+button | 12+30px | 10+28px | 4px |\n| filters margin | 10px | 6px | 4px |\n| panel padding | 16px | 10px | 6px |\n| panelHeader margin | 14px | 8px | 6px |\n| skillTable th padding | 4+3px | 3+2px | 2px |\n| skillTable td padding | 3+3px | 2+2px | 2px |\n| ActionBar input width | 170px | 140px | 防止 wrap |\n\n### 1366×768 可见行数新估算\n\n```\n视口高度:                        768px\n- main padding-top:               12px\n- topbar (h1 22px):              ~30px\n- notice (conditional):          ~40px\n- metrics (margin 6+6+20px):     ~32px\n- ActionBar (pad 10+28px):       ~44px (单行稳定)\n- filters (22+6px):              ~28px\n─────────────────────────────────────\n.layout 可用高度:                ~582px\n- listPanel padding (10+10px):   -20px\n- panelHeader (8+20px):          -28px\n- table thead (3+2+10px):        -18px\n─────────────────────────────────────\ntable body 可用高度:             ~516px\n每行高度 (2+2+16+1px):           ~21px\n─────────────────────────────────────\n可见行数:                        ≈24 行\n```\n\n无 notice 时 ≈ **26 行**；有 notice 时 ≈ **24 行**。ActionBar 常态单行（140px 输入 × 2 + 按钮组 ≈ 620px，远小于可用宽度 1296px），无 wrap 风险。\n\n### 关键改动点\n\n| 文件 | 改动类型 | 行号 |\n|------|---------|------|\n| `styles.css:1-3` | 新增 `html,body,#root{height:100%}` | 根元素全高 |\n| `styles.css:47-53` | main 改为 flex column, min-height:100%, padding:12px 24px | 弹性布局基础 |\n| `styles.css:208-212` | `.layout` 新增 `flex:1;min-height:0` | 填充剩余视口 |\n| `styles.css:215-229` | 新增 `.listPanel` + `.listPanel .tableWrap` flex 滚动 | 表格内滚动 |\n| `styles.css:598-606` | ActionBar padding 5px 10px, margin 6px | ≤48px 单行 |\n| `styles.css:620-629` | ActionBar input 140px, button 28px min-height | 防止换行 |\n| `styles.css:269-282` | skillTable th/td padding 3/2/2 + 2/8 | 行高压缩 |\n\n### 0001-0004 语义保留确认\n\n- 0001: ActionBar 首屏可见，Export Targets 折叠 — 通过\n- 0002: table-primary 布局，中文摘要，source 兜底 — 通过\n- 0003: detailPanel sticky + detailBody 内滚动 + mobile 禁用 — 通过\n- 0004: batch 计数/失败文案/role=alert — 通过\n- `npm run build` — 通过",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_c635a6d8c550.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T04:31:38.752218+00:00"
+    },
+    "finished_at": "2026-07-05T04:31:38.752218+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "所有验证通过，无回归。\n\n## 修复报告\n\n### 根本原因\n\n页面采用自然高度布局，表格区域无高度约束。所有 chrome 元素（topbar、notice、metrics、ActionBar、filters、panel header）消耗顶部空间后，剩余高度不足以显示 15 行。同时 ActionBar 在 1366px 宽度下可能因 `flex-wrap` 产生两行折叠。\n\n### 修复策略（两管齐下）\n\n**A. 全视口弹性布局** — `main` 改为 `flex...",
+  "updated_at": "2026-07-05T04:31:38.752218+00:00"
+}

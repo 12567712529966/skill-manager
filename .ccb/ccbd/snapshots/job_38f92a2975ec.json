@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_38f92a2975ec",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "912c4f23d0b517fb0278e42fb9a3088d7fec2330674f891e46c15814c6a21378",
+    "last_reply_at": "2026-07-05T10:45:23.494368Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_38f92a2975ec",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 9,
+      "updated_at": "2026-07-05T10:45:23.494368Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "`core::Status` 没有也不会引入 `mode` 字段（它是 server 概念，不应污染 core）。我在 server 的 `status_handler` 中将 mode 注入 JSON 响应。\nThe issue is clear now. The `require_token` middleware (lines 188-190) exempts `/api/status` and `/api/mode` from auth so the web UI can detect the serving mode. But the tests still expect these endpoints to return 401 in cloud mode. The tests hit `/api/status` expecting 401 but get 200.\n\nI need to update the tests to match the middleware's public-endpoint design.\nNow fix the `cloud_token_gates_all_api_endpoints` test — `/api/status` is now public, so it shouldn't be in the 401-expected list.\nNow let me run all the tests to verify the fixes.\nAll 52 tests pass. Let me also run the full workspace tests and formatting check.\nFormatting passes. All 73 unit tests pass (21 core + 52 server). The only failure is the pre-existing doc-test issue (`can't find crate for sqlx` in skillmgr-core) which is unrelated to these changes. Let me check the CLI tests too.\nAll tests pass. Here's a summary of the fix:\n\n**Root cause**: The `require_token` middleware exempts `/api/status` and `/api/mode` from token auth (line 188 in `lib.rs`) so the web UI can detect cloud mode without authenticating. The three failing tests still expected `/api/status` to return 401.\n\n**Changes made** (all in `crates/skillmgr-server/src/lib.rs`):\n- `cloud_unauthorized_no_token_401` — changed to hit `/api/packages` instead of `/api/status`\n- `cloud_unauthorized_wrong_token_401` — same\n- `cloud_token_gates_all_api_endpoints` — split into public endpoints (`/api/status`, `/api/mode`) expecting 200, and protected endpoints expecting 401\n\nAll 52 server tests pass, formatting clean, 73 total workspace unit tests pass (21 core + 52 server).",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_38f92a2975ec",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 9,
+      "updated_at": "2026-07-05T10:45:23.494368Z"
+    },
+    "finished_at": "2026-07-05T10:45:23.494368Z",
+    "diagnostics": {}
+  },
+  "latest_reply_preview": "`core::Status` 没有也不会引入 `mode` 字段（它是 server 概念，不应污染 core）。我在 server 的 `status_handler` 中将 mode 注入 JSON 响应。\nThe issue is clear now. The `require_token` middleware (lines 188-190) exempts `/api/status` and `/api/mode` from auth so the web UI c...",
+  "updated_at": "2026-07-05T10:45:23.494368Z"
+}

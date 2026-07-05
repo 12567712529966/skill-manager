@@ -1,0 +1,106 @@
+Audit complete. Here is the full report.
+
+---
+
+## Audit Report: Local Codex/Claude Skill Source Directories
+
+### Scope
+
+| Directory | Exists | SKILL.md Count |
+|---|---|---|
+| `~/.codex/skills/` | Yes | **6** |
+| `~/.claude/skills/` | Yes (empty) | **0** |
+| `~/.codex/vendor_imports/skills/skills/.curated/` | Yes | **39** (vendor cache) |
+
+No Java processes running.
+
+---
+
+### Category A: `~/.codex/skills/` — User & System Skills
+
+#### A1. `video-insight` (User skill)
+
+- **Path:** `~/.codex/skills/video-insight/SKILL.md`
+- **Structure:** SKILL.md + `agents/` + `references/` + `scripts/`
+- **Frontmatter:** `name: video-insight`, Chinese video analysis skill
+- **Recommendation:** `adopt`
+- **Reason:** No `skill.toml`/`content.md` — `install` and `add` both require those. `adopt` is purpose-built for importing `SKILL.md` files from Codex/Claude export targets. It creates a draft package, records the skill in the sync manifest, and avoids future conflicts.
+- **Evidence command (requires prior config):**
+  ```bash
+  # 1. Set export target in registry config (one-time setup)
+  cargo run -p skillmgr-cli -- --data-dir ./my-registry settings set export_targets.codex ~/.codex/skills
+
+  # 2. Adopt — this picks up video-insight as draft
+  cargo run -p skillmgr-cli -- --data-dir ./my-registry adopt
+
+  # 3. Verify — should show package id "video-insight" with status "draft"
+  cargo run -p skillmgr-cli -- --data-dir ./my-registry show video-insight
+  ```
+
+#### A2–A6: `.system/*` (Codex System Skills)
+
+These are under `~/.codex/skills/.system/`, marked by `.codex-system-skills.marker`. They are managed by the Codex runtime and would normally not be imported into a separate registry.
+
+| # | Skill | Path | SKILL.md Size | Has Scripts/Assets |
+|---|---|---|---|---|
+| A2 | `skill-creator` | `~/.codex/skills/.system/skill-creator/SKILL.md` | 22 KB | Yes |
+| A3 | `plugin-creator` | `~/.codex/skills/.system/plugin-creator/SKILL.md` | 11 KB | Yes |
+| A4 | `skill-installer` | `~/.codex/skills/.system/skill-installer/SKILL.md` | 3.4 KB | Yes |
+| A5 | `openai-docs` | `~/.codex/skills/.system/openai-docs/SKILL.md` | 19 KB | Yes |
+| A6 | `imagegen` | `~/.codex/skills/.system/imagegen/SKILL.md` | 24 KB | Yes |
+
+- **Recommendation:** Skip, or use `adopt` with caution.
+- **Reason:** These are Codex-managed system skills. The `install` compatibility path (`import_skills_dir` in `install.rs:210`) explicitly **skips dot-prefixed directories**, so `install` won't touch them. The `adopt` command does **not** filter dot-prefixed dirs (`adopt.rs:137` iterates all entries), so it would pick them up if `export_targets.codex` is configured. If you do want them in the registry (e.g., for analysis), `adopt` will work — their IDs would be `skill-creator`, `plugin-creator`, etc. as draft packages. However, since they track upstream Codex releases, they'd go stale quickly.
+- **Evidence command:**
+  ```bash
+  cargo run -p skillmgr-cli -- --data-dir ./my-registry adopt
+  # Would produce 6 draft entries: video-insight, skill-creator, plugin-creator,
+  # skill-installer, openai-docs, imagegen (all with status "draft")
+  ```
+
+---
+
+### Category B: `~/.claude/skills/` — Empty
+
+No skills to import.
+
+---
+
+### Category C: `~/.codex/vendor_imports/` — 39 Curated Skills
+
+These are cached from `openai/skills` repo. The directory layout is `skills/.curated/<id>/SKILL.md`, which **exactly matches** the `install` compatibility pattern (`skills/*/SKILL.md`).
+
+- **Recommendation for batch import:** `install` (compatibility path)
+- **Reason:** `install.rs:183 import_skills_dir` scans `skills/*/SKILL.md`. Passing `~/.codex/vendor_imports/skills` would match this layout — the code checks for a `skills/` subdirectory after `check_package_dir` fails.
+- **Individual skills:** `install` with a GitHub source pointing at `openai/skills` would be cleaner than importing from the vendor cache.
+- **Evidence command (batch from vendor cache):**
+  ```bash
+  cargo run -p skillmgr-cli -- --data-dir ./my-registry install ~/.codex/vendor_imports/skills
+  # Imports all 39 curated skills as draft via import_skills_dir
+  ```
+- **Evidence command (canonical, from source):**
+  ```bash
+  cargo run -p skillmgr-cli -- --data-dir ./my-registry install https://github.com/openai/skills/tree/main/skills/.curated/skill-creator
+  # Installs a single skill from GitHub with upstream tracking
+  ```
+
+---
+
+### Command Decision Matrix
+
+| Source | `install` | `adopt` | `add` |
+|---|---|---|---|
+| Flat `SKILL.md` in `~/.codex/skills/` | Fails (no `skill.toml`, no `skills/` subdir) | **Works** (purpose-built) | Fails (requires `skill.toml`) |
+| System skills `.system/*/SKILL.md` | Skipped (dot-dir filter) | **Works** but debatable value | Fails |
+| Vendor cache `skills/.curated/*/SKILL.md` | **Works** (compatibility path) | N/A (not a configured export target) | Fails |
+| Empty `~/.claude/skills/` | N/A | N/A | N/A |
+
+---
+
+### Bottom Line
+
+- **6 skills** in `~/.codex/skills/` are importable via `adopt` (all become draft).
+- **0 skills** in `~/.claude/skills/`.
+- **39 skills** in vendor cache can be batch-imported via `install` using the compatibility path.
+- All imports land as **draft** — the CLI has no `--draft` flag because draft is the default initial status for every import path (`create_package` enforces it at `lib.rs:228`).
+- `adopt` requires `export_targets.codex` to be set in the registry's `config.toml` before use, or it returns `NoConfiguredTargets`.

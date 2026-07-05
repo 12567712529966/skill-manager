@@ -1,0 +1,14 @@
+{
+  "provider": "claude",
+  "agent_name": "reviewer1-archi",
+  "mode": "inherit",
+  "profile_root": "/Users/liangmingyang/project/skill-manager/.ccb/provider-profiles/reviewer1-archi/claude",
+  "runtime_home": null,
+  "env": {},
+  "inherit_api": true,
+  "inherit_auth": true,
+  "inherit_config": true,
+  "inherit_skills": true,
+  "inherit_commands": true,
+  "inherit_memory": true
+}

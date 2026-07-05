@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_ade1e985f35a",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "4d58310be176db21054e1af3d6144bd3fcd589ab5809759fc8469a8a60b710a3",
+    "last_reply_at": "2026-07-05T10:58:58.354657+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_ade1e985f35a.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T10:58:58.354657+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "当前状态：仅 `/api/mode` 公开，`/api/status` 已需 auth。建议：\n\n**`/api/mode` 应保持公开，安全理由：**\n\n- `/api/mode` 是 capability-discovery endpoint，仅返回 `{\"mode\":\"local\"|\"cloud\"}`，不含任何 registry 内容、计数或文件路径\n- 前端必须先知道 mode 才能决定是否弹出 token 输入框 — 如果 `/api/mode` 也要 auth，就成了鸡生蛋问题：UI 不知道需要 token，也就无法提供 token\n- 类似 OAuth `.well-known/openid-configuration`、WebFinger 等公开 discovery endpoint 的行业惯例\n- `/api/status` 则不应公开（已修正）：它暴露了 package_count, managed_file_count 等信息，在 cloud 模式下属于信息泄露\n\n**如果 reviewer 坚持 `/api/mode` 也要 auth，需更新 PRD/issue**，明确前端如何获取 mode（例如靠部署时已知的 URL 区分，或让 `/api/mode` 也在 token 白名单中）。我个人建议保留现状（`/api/mode` 公开），并在 issue/PRD 中注明这个例外。\n\n**403 tests 已补：**\n- `cloud_discover_targets_returns_403` — GET discover-targets + valid token → 403\n- `cloud_project_returns_403` — GET project?root=... + valid token → 403\n\n是否按此方向更新 issue/PRD，还是按 reviewer 判定移除 `/api/mode` 的白名单？",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_ade1e985f35a.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T10:58:58.354657+00:00"
+    },
+    "finished_at": "2026-07-05T10:58:58.354657+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "当前状态：仅 `/api/mode` 公开，`/api/status` 已需 auth。建议：\n\n**`/api/mode` 应保持公开，安全理由：**\n\n- `/api/mode` 是 capability-discovery endpoint，仅返回 `{\"mode\":\"local\"|\"cloud\"}`，不含任何 registry 内容、计数或文件路径\n- 前端必须先知道 mode 才能决定是否弹出 token 输入框 — 如果 `/api/mode` 也要 auth，就...",
+  "updated_at": "2026-07-05T10:58:58.354657+00:00"
+}

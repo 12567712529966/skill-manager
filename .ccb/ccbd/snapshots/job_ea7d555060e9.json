@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_ea7d555060e9",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "14ebe816cfaab58ced04ed1cccc3397d6e2e0bb80d6e9084873dfd37df334d43",
+    "last_reply_at": "2026-07-05T04:26:45.534900+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_ea7d555060e9.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:26:45.534900+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_ea7d555060e9 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_ea7d555060e9-art_2c140876f7314b12.txt\nBytes: 4587\nSHA256: 18f4926cfaad8880190fa60e5dbbb159c7dbc5079daab566b24fed36ac53dec7\n\nPreview:\n## 1366×768 红线复核\n\n### 当前 CSS 基线\n\n| 关键值 | 来源 | 当前 |\n|--------|------|------|\n| 单行高度 | td 3+3 padding + strong(12px×1.25) + small(10px×1.25) + border-collapse 分摊 | **34px** |\n| listPanel 开销 | panel padding-top(16) + h2(20) + margin(14) + thead(20.5) | **70.5px** |\n| metrics 高度 | flex 单行 17.5px + margin 10+10 | **38px** |\n| actionBar 高度 | 2 行按钮(30×2) + gap(6) + padding(6+6) + border(2) + margin(10) | **90px** |\n| filters 高度 | flex 单行 28px + margin-bottom 10 | **38px** |\n\n---\n\n### 判定 1：ActionBar 全部入口首屏可见 → **PASS**\n\nActionBar 距视口顶部：\n\n```\nmain padding(24) + topbar(34) + metrics(38) = 96px\nactionBar end = 96 + 90 = 186px\n```\n\n视口高度 695px，actionBar 底部在 186px 处，仅占视口 27%。即使叠加 notice(58px)，结束位置也仅 244px。所有入口（install/search/export/batch/sync/adopt）均在首屏可见。\n\n### 判定 2：table 区域至少 15 行可见 → **FAIL**\n\n表单行可见数公式：\n\n```\nvisible = floor((695 - chrome - 70.5) / 34)\n\nchrome_best  = 24 + 34 + 38 + 90         = 186  → visible = 12\nchrome_typ   = 24 + 34 + 38 + 90 + 38    = 224  → visible = 11\nchrome_worst = 24 + 34 + 58 + 38 + 90 + 38 = 282 → visible = 10\n```\n\n**三个场景均不达标**。最佳场景差 3 行（102px），典型场景差 4 行（136px）。\n\n### 判定 3：summary 列宽 ≥ 100px → **PASS**\n\n```\n.listPanel 最小时: 620 - 32(padding) = 588px table\ncolSummary\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_ea7d555060e9.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:26:45.534900+00:00"
+    },
+    "finished_at": "2026-07-05T04:26:45.534900+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_2c140876f7314b12",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_ea7d555060e9-art_2c140876f7314b12.txt",
+        "bytes": 4587,
+        "sha256": "18f4926cfaad8880190fa60e5dbbb159c7dbc5079daab566b24fed36ac53dec7",
+        "encoding": "utf-8",
+        "preview": "## 1366×768 红线复核\n\n### 当前 CSS 基线\n\n| 关键值 | 来源 | 当前 |\n|--------|------|------|\n| 单行高度 | td 3+3 padding + strong(12px×1.25) + small(10px×1.25) + border-collapse 分摊 | **34px** |\n| listPanel 开销 | panel padding-top(16) + h2(20) + margin(14) + thead(20.5) | **70.5px** |\n| metrics 高度 | flex 单行 17.5px + margin 10+10 | **38px** |\n| actionBar 高度 | 2 行按钮(30×2) + gap(6) + padding(6+6) + border(2) + margin(10) | **90px** |\n| filters 高度 | flex 单行 28px + margin-bottom 10 | **38px** |\n\n---\n\n### 判定 1：ActionBar 全部入口首屏可见 → **PASS**\n\nActionBar 距视口顶部：\n\n```\nmain padding(24) + topbar(34) + metrics(38) = 96px\nactionBar end = 96 + 90 = 186px\n```\n\n视口高度 695px，actionBar 底部在 186px 处，仅占视口 27%。即使叠加 notice(58px)，结束位置也仅 244px。所有入口（install/search/export/batch/sync/adopt）均在首屏可见。\n\n### 判定 2：table 区域至少 15 行可见 → **FAIL**\n\n表单行可见数公式：\n\n```\nvisible = floor((695 - chrome - 70.5) / 34)\n\nchrome_best  = 24 + 34 + 38 + 90         = 186  → visible = 12\nchrome_typ   = 24 + 34 + 38 + 90 + 38    = 224  → visible = 11\nchrome_worst = 24 + 34 + 58 + 38 + 90 + 38 = 282 → visible = 10\n```\n\n**三个场景均不达标**。最佳场景差 3 行（102px），典型场景差 4 行（136px）。\n\n### 判定 3：summary 列宽 ≥ 100px → **PASS**\n\n```\n.listPanel 最小时: 620 - 32(padding) = 588px table\ncolSummary\n...[truncated]",
+        "created_at": "2026-07-05T04:26:45.534900+00:00",
+        "expires_at": "2026-07-06T04:26:45.534900Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_ea7d555060e9 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_ea7d555060e9-art_2c140876f7314b12.txt\nByte...",
+  "updated_at": "2026-07-05T04:26:45.534900+00:00"
+}

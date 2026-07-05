@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "worker1-coder",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_7e89e774f972",
+  "status": "completed",
+  "reply": "全部完成。结果：\n\n| 检查项 | 状态 |\n|--------|------|\n| `skipped_conflict` → `skipped_conflicts` | 已修改（struct 定义 + 5 处引用 + 2 处测试断言） |\n| `dry_run: bool` 添加到 PullReport | 已添加，`execute_pull` 中显式设置 |\n| `fetch_published_packages` 使用 `/api/published` | 已修改 |\n| CLI `skipped_conflicts` 字段名 | 已确认无需修改（已是 `skipped_conflicts`） |\n| `pull.rs` 不存在 | 确认已删除 |\n| `cargo test -p skillmgr-core cloud_pull` | **13 passed, 0 failed** |\n| `cargo build --workspace` | **PASS** (core + server + cli) |",
+  "session_id": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T10:38:28.755414+00:00"
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "worker1-coder",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_17e7577916c3",
+  "status": "completed",
+  "reply": "job_bd22e530e903 已完成，未阻塞。当前状态：\n\n- **已完成**: core Cloud Pull 行为层实现完毕\n  - `execute_pull()` 纯同步函数：接收 Package 列表 + 目标列表，执行完整 materialize → conflict detect → manifest manage → stale cleanup\n  - `cloud_pull()` async 包装：HTTP fetch + `execute_pull`\n  - `fetch_published_packages()`: HTTP 获取已发布包\n  - `PullConfig` + `PullReport` + `PullManifest` 完整数据模型\n- **测试**: `cargo test -p skillmgr-core` — 120 passed, 0 failed\n- **格式化**: `cargo fmt --check` — PASS\n- **覆盖**: add/update/remove/unchanged/conflict/dry_run/target_limit/draft_skip/mcp_skip\n\n无阻塞，任务已完成。",
+  "session_id": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T10:31:29.540914+00:00"
+}

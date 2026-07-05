@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "record_type": "mailbox_record",
+  "mailbox_id": "mbx_worker1-coder",
+  "agent_name": "worker1-coder",
+  "summary_version": 60,
+  "summary_source": "transition-terminal",
+  "summary_refreshed_at": "2026-07-05T10:53:19.212496Z",
+  "active_inbound_event_id": null,
+  "queue_depth": 0,
+  "pending_reply_count": 0,
+  "head_inbound_event_id": null,
+  "head_event_type": null,
+  "head_status": null,
+  "head_message_id": null,
+  "head_attempt_id": null,
+  "head_payload_ref": null,
+  "last_inbound_started_at": "2026-07-05T10:50:15.006927Z",
+  "last_inbound_finished_at": "2026-07-05T10:53:19.212496Z",
+  "mailbox_state": "idle",
+  "lease_version": 20,
+  "updated_at": "2026-07-05T10:53:19.212496Z"
+}

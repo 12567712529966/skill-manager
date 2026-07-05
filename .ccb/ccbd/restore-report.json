@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "record_type": "ccbd_restore_report",
+  "api_version": 2,
+  "project_id": "e3c5147c935f61408c88eb562940cb48543bdd0d0105da4d6a07999b5e6cf278",
+  "generated_at": "2026-07-05T10:18:03.425434Z",
+  "running_job_count": 0,
+  "restored_execution_count": 0,
+  "replay_pending_count": 0,
+  "terminal_pending_count": 0,
+  "abandoned_execution_count": 0,
+  "already_active_count": 0,
+  "entries": []
+}

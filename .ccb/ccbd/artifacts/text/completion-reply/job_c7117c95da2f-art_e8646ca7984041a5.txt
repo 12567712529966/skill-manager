@@ -1,0 +1,280 @@
+## 大屏自适应 Skill Registry 工作台 — 设计规格
+
+---
+
+### 1. 容器宽度策略
+
+**现状问题**：`max-width: 1320px` + `margin: 0 auto` 在 2560px 屏上仅占 51.5%，两侧大量留白。
+
+**目标**：工作台核心区域在超宽屏上应利用更多水平空间，但不无限拉伸导致行过长。
+
+| 断点 | 容器规则 | 2560px 时可用宽 | 占视口比 |
+|------|---------|----------------|---------|
+| ≥ 1600px | `width: min(92%, 1920px)`，`padding: clamp(24px, 2vw, 40px)` | 1920px | 75% |
+| 1200–1599px | `width: min(94%, 100%)`，`padding: 24px` | 1503px | 94% |
+| 900–1199px | `width: 100%`，`padding: 20px` | 100% | 100% |
+| < 900px | `width: 100%`，`padding: 16px` | 100% | 100% |
+
+**实现**（替换 `main { max-width: 1320px; padding: 24px; }` 为 media-query 分段）：
+
+```css
+main {
+  margin: 0 auto;
+  padding: 24px;
+}
+@media (min-width: 1600px) {
+  main { width: min(92%, 1920px); padding: clamp(24px, 2vw, 40px); }
+}
+@media (min-width: 1200px) and (max-width: 1599px) {
+  main { width: min(94%, 100%); padding: 24px; }
+}
+@media (max-width: 1199px) {
+  main { width: 100%; padding: 20px; }
+}
+@media (max-width: 899px) {
+  main { padding: 16px; }
+}
+```
+
+---
+
+### 2. 表格:详情比例
+
+| 断点 | Grid 模板 | 比例 | listPanel min | detailPanel min |
+|------|----------|------|---------------|-----------------|
+| ≥ 1600px | `minmax(720px, 1.6fr) minmax(400px, 0.9fr)` + gap 20px | 64:36 | 720px | 400px |
+| 1200–1599px | `minmax(620px, 1.4fr) minmax(340px, 0.8fr)` + gap 16px | 64:36 | 620px | 340px |
+| 900–1199px | `minmax(480px, 1.25fr) minmax(260px, 0.75fr)` + gap 12px | 62:38 | 480px | 260px |
+| < 900px | `minmax(0, 1fr)` | 单栏 | — | — |
+
+---
+
+### 3. 视觉改进（全部具体数值）
+
+#### 3.1 背景与面板
+
+```css
+:root {
+  background: #f0f2f5;        /* 当前 #eef2f5 → 稍冷 */
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #e5e7eb;  /* 当前 #d9e0e7 → 更淡 */
+  border-radius: 10px;         /* 当前 8px → 更柔和 */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);  /* 新增：微阴影 */
+}
+
+.actionBar {
+  background: #fafbfc;         /* 当前 #fff → 与普通 panel 区分 */
+  border-color: #e5e7eb;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+```
+
+#### 3.2 字体层级
+
+| 元素 | 当前 | 新版 | 说明 |
+|------|------|------|------|
+| h1 | 28px / 720 | **26px / 600** | 720 太重，600 仍醒目但更克制 |
+| h2 | 16px | **15px / 600** | 微调 |
+| 表格 th | 10px | **11px / 600**，`color: #6b7280` | 比正文小但可读 |
+| 表格 td | 12px | **13px** | 当前已经很小，1600+ 屏上可回到 13px |
+| detail `.description` | — | **13px**，`color: #4b5563` | 明确字号 |
+| `.metricLabel` | 11px | **11px / 500**，`letter-spacing: 0.04em` | 统一 |
+
+#### 3.3 间距
+
+| 区域 | 当前 | 新版 ≥ 1600px | 新版 < 1600px |
+|------|------|--------------|--------------|
+| `.panel` 内边距 | 16px | **20px** | 16px |
+| `.layout` 间距 | 16px | **20px** | 16px |
+| `.skillTable td` padding | 3px 10px | **4px 12px** | 3px 10px |
+| `.skillTable th` padding | 4px 8px 3px | **5px 12px 4px** | 4px 8px 3px |
+| `.metrics` margin | 10px 0 | **12px 0** | 10px 0 |
+| `.filters` margin-bottom | 10px | **12px** | 10px |
+| `.actionBar` margin-bottom | 10px | **12px** | 10px |
+
+**大屏单行高度调整**：td padding 4+4=8px，单行文本 13px×1.25=16.25px，border 1px → **25px**。与当前 worker5 的 25px 一致，不退化。
+
+#### 3.4 按钮颜色
+
+```css
+/* 主操作按钮 */
+button {
+  background: #2563eb;    /* 保持不变 */
+  border-radius: 7px;     /* 当前 6px → 略圆 */
+}
+
+/* 中性按钮 */
+.neutralButton {
+  background: #6b7280;    /* 当前 #475467 → 更明显的中性色 */
+}
+
+/* chip 按钮 */
+.chip {
+  background: #f3f4f6;     /* 当前 #edf2f7 → 稍暖 */
+  border-radius: 8px;      /* 当前 999px → 没那么圆，更现代 */
+  font-size: 12px;
+  padding: 3px 10px;
+  min-height: 28px;        /* 当前 26px → 易点 */
+}
+.chipActive {
+  background: #2563eb;
+  color: #fff;
+}
+```
+
+#### 3.5 表格 hover / selected
+
+```css
+.skillTable tbody tr:hover {
+  background: #f4f7fb;     /* 当前 #f6f9fc → 稍明显 */
+}
+
+.skillTable tbody tr.rowActive {
+  background: #e8f0ff;     /* 保持 */
+  box-shadow: inset 3px 0 0 #2563eb;  /* 新增：左侧 accent 条 */
+}
+```
+
+#### 3.6 表头
+
+```css
+.skillTable thead {
+  background: #f9fafb;           /* 新增：浅灰底区分表头 */
+  border-bottom: 2px solid #e5e7eb;
+  position: sticky;
+  top: 0;
+  z-index: 1;                    /* 列表滚动时表头固定 */
+}
+```
+
+#### 3.7 Detail 面板 raw content
+
+```css
+.detailPanel pre {
+  max-height: min(50vh, 520px);  /* 大屏 520px，小屏 50vh */
+  overflow-y: auto;
+  border-radius: 8px;
+  background: #1e293b;           /* 当前 #111827 → 稍亮，更好读 */
+  color: #e2e8f0;                /* 当前 #f8fafc → 柔和白光 */
+  font-size: 13px;               /* 当前继承 15px → 更紧凑 */
+  line-height: 1.6;
+  padding: 16px;
+}
+```
+
+#### 3.8 摘要列宽（大屏优化）
+
+```css
+@media (min-width: 1600px) {
+  .colSummary { font-size: 13px; }
+  .colSource { width: 18%; }     /* 当前 15% → 来源信息更宽 */
+  .colNameId { width: 16%; }     /* 当前 17% → 略微让出 */
+}
+```
+
+---
+
+### 4. 响应式断点完整规则
+
+```
+        0px     420px           900px      1200px      1600px
+        │ Mobile │  Tablet/Pad  │ S Desktop │  Desktop  │  Large   │
+        │        │              │           │           │          │
+layout  │ 单栏   │   单栏       │ 两栏 62:38│ 两栏 64:36│ 两栏 64:36
+container│100%   │   100%       │ 100%      │ 94%       │ min(92%,1920px)
+padding  │ 16px  │   16px       │ 20px      │ 24px      │ clamp(24px,2vw,40px)
+td pad   │ 3px   │   3px       │ 3px       │ 3px       │ 4px 12px
+table sz │ 12px  │   12px      │ 12px      │ 13px      │ 13px
+panel pad│ 14px  │   14px      │ 14px      │ 16px      │ 20px
+detail   │ 2 cols  │ 2 cols    │ 2 cols    │ 3 cols    │ 3 cols
+filters  │ column │  column    │ row       │ row       │ row
+```
+
+**断点 CSS**：
+
+```css
+/* 0–899px */
+@media (max-width: 899px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  main { padding: 16px; }
+  .actionBarRow { flex-direction: column; align-items: stretch; }
+  .panel { padding: 14px; }
+  .detailGrid { grid-template-columns: 1fr 1fr; }
+}
+
+/* 420px 以下进一步压缩 */
+@media (max-width: 419px) {
+  .detailGrid { grid-template-columns: 1fr; }
+  .filters { flex-direction: column; align-items: stretch; }
+  .filterInput { width: 100%; }
+}
+
+/* 900–1199px — 两栏紧凑 */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .layout { grid-template-columns: minmax(480px, 1.25fr) minmax(260px, 0.75fr); gap: 12px; }
+  .panel { padding: 14px; }
+  .skillTable { font-size: 12px; }
+}
+
+/* 1200–1599px — 标准桌面 */
+@media (min-width: 1200px) and (max-width: 1599px) {
+  .layout { grid-template-columns: minmax(620px, 1.4fr) minmax(340px, 0.8fr); gap: 16px; }
+  main { width: min(94%, 100%); padding: 24px; }
+}
+
+/* 1600px+ — 大屏 */
+@media (min-width: 1600px) {
+  main { width: min(92%, 1920px); padding: clamp(24px, 2vw, 40px); }
+  .layout { grid-template-columns: minmax(720px, 1.6fr) minmax(400px, 0.9fr); gap: 20px; }
+  .panel { padding: 20px; }
+  .skillTable td { padding: 4px 12px; }
+  .skillTable { font-size: 13px; }
+  .colSource { width: 18%; }
+  .colNameId { width: 16%; }
+}
+```
+
+**注意**：以上 media block 需合并现有 `styles.css` 中的 `max-width: 980px` 和 `max-width: 620px` 块。当前方案统一到 899px + 419px 两个断点，避免了旧的 980px / 620px 碎片化问题。如需保持向后兼容，可将 899 改为 980、419 改为 620。
+
+---
+
+### 5. 验收标准
+
+#### 5.1 大屏（2560px）
+
+| 指标 | 阈值 | 验证方法 |
+|------|------|---------|
+| 工作台宽度 ≥ 视口的 70% | `main.clientWidth ≥ 1792px` | Playwright `page.locator("main").boundingBox().width` |
+| 表格可见行 ≥ 25 | `tbody tr:visible ≥ 25` | 计数 first-viewport 内表行 |
+| 两栏比例接近 64:36 | `listPanel / layout ≥ 0.62` | 取 bounding box 宽度比 |
+| 无横向滚动条 | `body.scrollWidth ≤ body.clientWidth` | — |
+| detailPanel 最小 ≥ 400px | `detailPanel ≥ 400px` | boundingBox 宽度 |
+
+#### 5.2 标准桌面（1440px）
+
+| 指标 | 阈值 |
+|------|------|
+| 表格可见行 ≥ 18 | — |
+| 两栏比例 ≥ 62:38 | — |
+
+#### 5.3 已通过 Gate（不改动）
+
+| 断点 | 指标 | 要求 |
+|------|------|------|
+| 1366×768 | 可见行 ≥ 15 | 已通过（20 行） |
+| 420px | 按钮文字不重叠，可横滚表格 | 已通过 |
+
+---
+
+### 6. 非目标
+
+- 不改 Rust Core / Local API / 数据库
+- 不引入 CSS 框架（Tailwind 等）或新增 npm 依赖
+- 不做营销首页 / landing page
+- 不改变组件层级（不新增 React 组件拆分）
+- 不修改 package.json
+- 不引入 CSS 变量（`:root` 自定义属性）/ 保持纯值
+- 不添加夜间模式 / 主题切换

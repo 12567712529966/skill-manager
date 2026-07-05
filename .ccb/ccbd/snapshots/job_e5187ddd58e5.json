@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_e5187ddd58e5",
+  "agent_name": "reviewer1-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "aa968e44b837e84bc3dc02ed01f5e19bdcf301b799c4a7942a73e0e0801f5ae3",
+    "last_reply_at": "2026-07-05T05:55:19.048611Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_e5187ddd58e5",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T05:55:19.048611Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "## 状态：Worker1 尚未完成修复\n\n`batchPublish` (L443-470) 和 `batchMarkDraft` (L472-499) 代码与上一轮审查完全一致：\n\n- L459/L488：`await refresh()` **仍无 try/catch/finally 保护**\n- L460-469/L489-498：`setNotice(...)` 和 `setBusy(false)` 仍在 `await refresh()` 之后，refresh 失败时不可达\n\n两个异常路径仍未覆盖：\n\n| 异常 | 后果 |\n|---|---|\n| API 逐个调用全部成功 → `refresh()` 网络失败 | `busy=true` 永久，无 notice |\n| API 逐个调用部分成功 → `refresh()` 网络失败 | `selectedIds` 已清空 (L458/L487)，`busy=true` 永久，无 notice |\n\n等待 worker1-coder 提交修复后重新复核。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_e5187ddd58e5",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T05:55:19.048611Z"
+    },
+    "finished_at": "2026-07-05T05:55:19.048611Z",
+    "diagnostics": {}
+  },
+  "latest_reply_preview": "## 状态：Worker1 尚未完成修复\n\n`batchPublish` (L443-470) 和 `batchMarkDraft` (L472-499) 代码与上一轮审查完全一致：\n\n- L459/L488：`await refresh()` **仍无 try/catch/finally 保护**\n- L460-469/L489-498：`setNotice(...)` 和 `setBusy(false)` 仍在 `await refresh()` 之后，refresh 失...",
+  "updated_at": "2026-07-05T05:55:19.048611Z"
+}

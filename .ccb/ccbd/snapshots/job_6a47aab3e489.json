@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_6a47aab3e489",
+  "agent_name": "reviewer1-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "6997c89df4de6e907d47bc30cb90e03d05f489785b263c5adff585561f4b25a2",
+    "last_reply_at": "2026-07-05T06:29:12.092578+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "871a4135-c492-4fd3-b42e-0390be5c9ec6",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer1-archi/provider-runtime/claude/completion/events/job_6a47aab3e489.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T06:29:12.092578+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_6a47aab3e489 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_6a47aab3e489-art_f8fbed7310c441a4.txt\nBytes: 7647\nSHA256: 22e9b5ab2d843c9844ecbcffd5d302d4a861f678de9dc19157636e78687b21a0\n\nPreview:\n现在我有了完整的基线数据。以下是验收标准。\n\n---\n\n## 大屏自适应 + 视觉 Polish 对抗性验收标准\n\n### 基线数据（当前状态）\n\n```\nmax-width: 1320px | grid: minmax(620px, 1.4fr) minmax(360px, 0.8fr)\n```\n\n| 视口 | 内容宽度 | 利用率 | 摘要列宽 | 源列宽 | 详情面板 |\n|------|---------|--------|---------|--------|---------|\n| 1024px | 976px | 95% | 223px | 90px | 360px |\n| 1366px | 1318px | 96% | 369px | 123px | 480px |\n| 1440px | 1320px(max) | 92% | 369px | 123px | 480px |\n| 1920px | 1320px(max) | 70% | 369px | 123px | 480px |\n| 2560px | 1320px(max) | 53% | 369px | 123px | 480px |\n\n---\n\n### P0 — 回归红线（任一失败则不可合入）\n\n#### P0-1：1366×768 行密度 ≥15 行\n\n**第一性原理**：工具型界面必须在一屏内展示足够多的信息条目。15 行是 PRD 明文红线。\n\n**判据**：\n> 视口 1366×768，加载 30 个包，无 notice 遮挡。从表头底部到 panel 底部，完全可见的完整行数 ≥15。\n\n**不允许的变更**：增大 table font-size（>12px）、增大 td padding（>2px 上下）、在 layout 上方增加固定高度元素。\n\n#### P0-2：420px 触摸目标 ≥44px\n\n**第一性原理**：移动端触摸操作可靠性，WCAG 2.5.5 (Target Size) 建议 44px。\n\n**判据**：\n> 视口 420×800，所有 `<button>` 和 `.chip` 元素 computed min-height ≥44px，无横向 overflow。\n\n**不允许的变更**：移除 `@media (max-width: 620px)` 中的 44px 规则。\n\n#### P0-3：详情面板在列表滚动时保持可见\n\n**第一性原理**：0003 核心需求——用户浏览技能列表时，detail 面板不滚出视口。\n\n**判据**：\n> 加载 30 个包，在 tableWrap 内向下滚动到底部。detail panel 完全可见，未随列表滚动而移出视口。\n\n**不允许的变更**：移除 `.layout { flex: 1; min-height: 0\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "871a4135-c492-4fd3-b42e-0390be5c9ec6",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer1-archi/provider-runtime/claude/completion/events/job_6a47aab3e489.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T06:29:12.092578+00:00"
+    },
+    "finished_at": "2026-07-05T06:29:12.092578+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_f8fbed7310c441a4",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_6a47aab3e489-art_f8fbed7310c441a4.txt",
+        "bytes": 7647,
+        "sha256": "22e9b5ab2d843c9844ecbcffd5d302d4a861f678de9dc19157636e78687b21a0",
+        "encoding": "utf-8",
+        "preview": "现在我有了完整的基线数据。以下是验收标准。\n\n---\n\n## 大屏自适应 + 视觉 Polish 对抗性验收标准\n\n### 基线数据（当前状态）\n\n```\nmax-width: 1320px | grid: minmax(620px, 1.4fr) minmax(360px, 0.8fr)\n```\n\n| 视口 | 内容宽度 | 利用率 | 摘要列宽 | 源列宽 | 详情面板 |\n|------|---------|--------|---------|--------|---------|\n| 1024px | 976px | 95% | 223px | 90px | 360px |\n| 1366px | 1318px | 96% | 369px | 123px | 480px |\n| 1440px | 1320px(max) | 92% | 369px | 123px | 480px |\n| 1920px | 1320px(max) | 70% | 369px | 123px | 480px |\n| 2560px | 1320px(max) | 53% | 369px | 123px | 480px |\n\n---\n\n### P0 — 回归红线（任一失败则不可合入）\n\n#### P0-1：1366×768 行密度 ≥15 行\n\n**第一性原理**：工具型界面必须在一屏内展示足够多的信息条目。15 行是 PRD 明文红线。\n\n**判据**：\n> 视口 1366×768，加载 30 个包，无 notice 遮挡。从表头底部到 panel 底部，完全可见的完整行数 ≥15。\n\n**不允许的变更**：增大 table font-size（>12px）、增大 td padding（>2px 上下）、在 layout 上方增加固定高度元素。\n\n#### P0-2：420px 触摸目标 ≥44px\n\n**第一性原理**：移动端触摸操作可靠性，WCAG 2.5.5 (Target Size) 建议 44px。\n\n**判据**：\n> 视口 420×800，所有 `<button>` 和 `.chip` 元素 computed min-height ≥44px，无横向 overflow。\n\n**不允许的变更**：移除 `@media (max-width: 620px)` 中的 44px 规则。\n\n#### P0-3：详情面板在列表滚动时保持可见\n\n**第一性原理**：0003 核心需求——用户浏览技能列表时，detail 面板不滚出视口。\n\n**判据**：\n> 加载 30 个包，在 tableWrap 内向下滚动到底部。detail panel 完全可见，未随列表滚动而移出视口。\n\n**不允许的变更**：移除 `.layout { flex: 1; min-height: 0\n...[truncated]",
+        "created_at": "2026-07-05T06:29:12.092578+00:00",
+        "expires_at": "2026-07-06T06:29:12.092578Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_6a47aab3e489 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_6a47aab3e489-art_f8fbed7310c441a4.txt\nByte...",
+  "updated_at": "2026-07-05T06:29:12.092578+00:00"
+}

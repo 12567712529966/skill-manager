@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "worker2-coder",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_e5a466ee0905",
+  "status": "completed",
+  "reply": "7 passed, 0 failed。与 reviewer1 最终判定一致：\n\n| 要求 | 状态 |\n|---|---|\n| 1) token empty → 401 fail-closed | `cloud_unauthorized_empty_token_401` ✅ |\n| 2) `/api/mode` 公开，`/api/status` 需 auth | `cloud_token_gates_all_api_endpoints`: mode 200, status 401 ✅ |\n| 3) project_handler cloud 403 | `cloud_project_returns_403` ✅ |\n| 4) discover-targets cloud 403 | `cloud_discover_targets_returns_403` ✅ |",
+  "session_id": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/57bd5f71-62b6-4d7c-a89d-7c70053fd213.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T11:05:14.988522+00:00"
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_completion_hook",
+  "provider": "claude",
+  "agent_name": "reviewer1-archi",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "req_id": "job_d67c94e37d27",
+  "status": "completed",
+  "reply": "已就绪。补充验收清单如下——每一项都需要代码证据+测试证据，不接受「看了应该没问题」。\n\n---\n\n## Server 安全面验收清单（待 worker1 完成后执行）\n\n### P0-1：Token None/empty → fail-closed\n\n| 检查 | 要求 |\n|---|---|\n| 代码 | `require_token` 中删除空 token 放行的 early return（当前 L180-184） |\n| 行为 | `--cloud-token \"\"` 启动 → `GET /api/packages` 返回 **401**（非 200） |\n| 行为 | `--cloud-token` 不传 → 同上，**401** |\n| 测试证据 | grep 测试文件中的 `\"\\\"\\\"\"` 或 `None` token 用例，确认断言 `status: 401` |\n\n### P1-1：仅 `/api/mode` 公开\n\n| 检查 | 要求 |\n|---|---|\n| 代码 | bypass 列表（L188）中**仅含 `/api/mode`**，不含 `/api/status` |\n| 行为 | cloud mode 不带 token → `GET /api/mode` → **200** |\n| 行为 | cloud mode 不带 token → `GET /api/status` → **401** |\n| 测试证据 | 测试中有对比断言：`/api/mode`=200 且 `/api/status`=401 |\n\n### P1-2：`/api/project` cloud mode 403\n\n| 检查 | 要求 |\n|---|---|\n| 代码 | `project_handler` 开头有 `if let Some(resp) = reject_in_cloud(&state) { return resp; }` |\n| 行为 | cloud mode 带正确 token → `GET /api/project` → **403** |\n| 测试证据 | 断言 `status: 403` + 响应体含 `\"cloud mode\"` |\n\n### P1-3：`/api/settings/discover-targets` cloud mode 403\n\n| 检查 | 要求 |\n|---|---|\n| 代码 | `settings_discover_targets_handler` 开头有 `reject_in_cloud` 调用 |\n| 行为 | cloud mode 带正确 token → `GET /api/settings/discover-targets` → **403** |\n| 测试证据 | 断言 `status: 403` + 响应体含 `\"cloud mode\"` |\n\n### 回归检查\n\n| 检查 | 要求 |\n|---|---|\n| `cargo test --workspace` | 全绿，包含新增安全测试 |\n| `cargo fmt --check` | 通过 |\n\n---\n\n等待 worker1 完成通知后执行复核。",
+  "session_id": "871a4135-c492-4fd3-b42e-0390be5c9ec6",
+  "hook_event_name": "Stop",
+  "transcript_path": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer1-archi/provider-state/claude/home/.claude/projects/-Users-liangmingyang-project-skill-manager/871a4135-c492-4fd3-b42e-0390be5c9ec6.jsonl",
+  "diagnostics": {
+    "hook_event_name": "Stop",
+    "stop_hook_active": false
+  },
+  "timestamp": "2026-07-05T10:44:18.808266+00:00"
+}

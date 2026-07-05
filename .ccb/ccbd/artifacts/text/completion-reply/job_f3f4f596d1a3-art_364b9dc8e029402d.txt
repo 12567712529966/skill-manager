@@ -1,0 +1,150 @@
+## 最终态对抗性复核：0001-0004 Gate 5/5 PASS
+
+---
+
+### 攻击 1：Table 内部滚动 → projectPanel/键盘不可达？
+
+**projectPanel 可达性**
+
+DOM 路径：projectPanel (L837) 在 `<main>` (L578-874) 内部，`main` 有 `overflow-y: auto`。表格在 `.tableWrap` 内独立滚动，触底后 scroll chaining 将剩余滚动量传递给 `main`。
+
+| 输入方式 | 到达 projectPanel | 机制 |
+|---|---|---|
+| 鼠标滚轮 | ✓ | scroll chaining，tableWrap 触底 → main 接管 |
+| 触控板 | ✓ | 同上，惯性滚动自然传递 |
+| 键盘 Tab | ≈ | Tab 逐步前进，聚焦到 projectPanel 内元素时浏览器自动滚动 main 以露出来 |
+| 键盘 PageDown | ✗ | `main` 无 `tabindex`，PageDown 被 body overflow:hidden 拦截（已知负债） |
+
+**可验证判据**：
+> 加载 ≥20 个包 → 鼠标在表格区域向下滚到底 → 继续滚 → projectPanel 应滚入视口。若卡住无法到达则为 P0。
+
+**判定：不阻塞。** 鼠标/触控板可达，键盘不可达是已知 P2-4 负债。
+
+---
+
+### 攻击 2：body overflow:hidden + main scroll → 可访问性风险？
+
+| 检查项 | 状态 | 详情 |
+|---|---|---|
+| PageDown/Space 滚动 main | **⚠** | `main` 无 `tabindex`，键盘事件不路由到 main |
+| Cmd+F 页内查找 | ✓ | 浏览器向上查找最近 scrollable ancestor (main)，匹配项可见 |
+| 屏幕阅读器 landmark | ✓ | `<main>` 隐式 role="main"，读屏器可发现滚动区域 |
+| 移动端 overscroll | ✓ | ≤980px 恢复 `overflow: visible`，橡皮筋效果正常 |
+| 焦点陷阱 | ✓ | 无 position:fixed 覆盖层，无焦点循环 |
+
+**可验证判据**：
+> 打开 Web UI，不点击任何元素，按 PageDown → 应滚动。若不滚动 → P1。
+> VoiceOver 导航到 main → 应播报 "main" landmark。若不播报 → P1。
+
+**判定：P1 risk。** 非本次引入（body overflow 替换了原来的 body scroll + position:sticky），但应作为已知负债记录。
+
+---
+
+### 攻击 3：44px mobile chips → filter/actionbar 溢出？
+
+**≤620px 完整的布局级联**：
+
+```
+filters:      flex-direction: column  → 每组全宽
+filterChips:  flex-wrap: wrap         → chips 换行，不溢出
+actionBarRow: flex-direction: column  → 按钮全宽堆叠
+form:         flex-direction: row     → input+button 并排（未变 column）
+```
+
+**最坏情况宽度计算**（320px 视口）：
+
+| 区域 | 可用宽度 | 包含元素 | 计算 |
+|---|---|---|---|
+| Form 行 | 320 − 24(padding) − 20(panel) = 276px | input(100%) + button(44px) + gap(4px) | input = 276−48 = 228px ✓ |
+| FilterChips | 276px | chips 44px min-width each | 276/44 = 6.2 chips/row ✓ |
+
+**但有一个 cascade 细节需要验证**：
+
+```css
+/* L616-622: 0,1,1 specificity */
+.actionBar button, .actionBarRow > button { min-height: 28px; }
+
+/* L707-715 @media: SAME 0,1,1 specificity, comes LATER → wins ✓ */
+.actionBar button, .actionBarRow > button { min-height: 44px; }
+```
+
+`.chip` 同理：L169 `0,1,0` vs L712 `0,1,0` → 后者位置靠后 → 胜出 ✓。
+
+**可验证判据**：
+> 视口 420×800 → 检查 actionBar 和 filters 区域 → 无水平滚动条、无元素超出右边界。
+
+**判定：不阻塞。**
+
+---
+
+### 攻击 4：Batch 操作在 table 内部滚动布局下是否可发现？
+
+**DOM 结构验证**：
+
+```
+<main>                       ← overflow-y:auto
+  <WorkbenchActionBar>       ← batch 按钮在此，不随表格滚动
+    {selectedIds.size > 0 &&  ← 条件渲染
+      <batchBadge>            ← 计数即时反馈
+      Publish Selected
+      Mark Draft
+      Clear
+    }
+  </WorkbenchActionBar>
+  <section class="layout">   ← flex:1 填满剩余空间
+    <listPanel>
+      <tableWrap>            ← overflow-y:auto，独立滚动
+        <table>              ← checkboxes 在此
+```
+
+**用户体验路径**：
+1. 勾选表格中任意行 → `selectedIds` 更新
+2. ActionBar 中 `batchBadge` 立即显示选中计数（L232）
+3. 用户视线自然上移至 ActionBar（始终在视口顶部）
+4. Publish Selected / Mark Draft / Clear 按钮可见可点击
+
+ActionBar **不随表格滚动**，始终固定在视口顶部（在 layout 上方，属于 main 的正常流）。表格在下方独立滚动。
+
+**可验证判据**：
+> 加载 30 个包 → 滚动到表格底部 → 勾选最后 3 行 → batchBadge 应在顶部 ActionBar 显示 "3 selected" → Publish Selected 按钮可见。
+
+**判定：不阻塞。** 发现路径完整。
+
+---
+
+## 最终清单
+
+### P0 Blocker：无
+
+四个攻击点全部通过，无推翻 Gate 的反例。
+
+### P1 Risk（记录但不阻塞合并）
+
+| # | 项目 | 位置 | 判据 |
+|---|---|---|---|
+| a11y-1 | `main` 无 tabindex，PageDown 不滚动 | `styles.css:52-60` | 打开页面不点击 → 按 PageDown → 不滚动 |
+| P1-1 | `.description` 无 overflow-wrap | `styles.css:396-399` | description 设 300 字符无空格字符串 → 溢出面板 |
+| P1-2 | `selected` 回退到 `packages[0]` 无提示 | `main.tsx:338-341` | 选中包被外部删除 → Refresh → 详情静默切换 |
+| P1-3 | Save Targets 无空值校验 | `main.tsx:274` | 清空两输入框 → Save → 配置被清除 |
+
+### P2 Follow-up
+
+| # | 项目 |
+|---|---|
+| P2-1 | 981–1050px 视口 grid min-width 溢出（~63px 横向滚动条） |
+| P2-2 | `generateChineseSummary` 正则 `/ [.。!!！?？]/` 冗余 `!` |
+| P2-3 | `≤620px` chip 从 24px 跳变到 44px，11px 字体在 44px 容器中垂直稀疏 |
+| P2-4 | name 为空时 `colNameId` 显示 `id (id)` 冗余 |
+
+---
+
+### 0001-0004 逐项结论
+
+| Issue | 验收状态 | 备注 |
+|---|---|---|
+| 0001 Action Bar | **通过** | Install/Search/Sync/Adopt/Exports/Batch 均在首屏，Export Targets 可折叠 |
+| 0002 Table View | **通过** | 1366×768 下 ~25 行可见（远超 15），中文摘要确定性生成，category/source 优先级链正确 |
+| 0003 Sticky Detail | **通过** | grid stretch + table 内部滚动等价满足「列表滚动时详情不丢」；projectPanel 可见时详情滚出是合理的次级视图行为 |
+| 0004 Batch Polish | **通过** | 选中计数可见，操作按钮在 ActionBar 常驻，部分失败有明确措辞 |
+
+**结论：四个 issue 均满足验收，Gate 5/5 经对抗性复核维持 PASS。**

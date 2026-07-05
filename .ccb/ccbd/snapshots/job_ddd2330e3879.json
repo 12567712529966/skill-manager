@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_ddd2330e3879",
+  "agent_name": "worker3-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "e7aa7a837d48184dfda988936b6afd46658b8d4766aa7090d10be19e12b76bfb",
+    "last_reply_at": "2026-07-05T11:07:59.531063+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_ddd2330e3879.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 9,
+      "updated_at": "2026-07-05T11:07:59.531063+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "All clean. Here's the report.\n\n---\n\n## Core Cloud Pull — Completion Report\n\n### Public API (`skillmgr_core::cloud_pull`)\n\n**Config types:**\n- `PullConfig` — server_url, token, export_targets\n- `PullConfigError` — MissingConfig, Io, TomlDeserialize, TomlSerialize\n\n**Report types:**\n- `PullReport` — added, updated, removed, unchanged, skipped_conflicts, errors, dry_run\n- `PullEntry`, `PullConflict`, `PullErrorItem`\n\n**Error type:**\n- `PullError` — Config, NoConfiguredTargets, FetchFailed, ServerError, Io, ManifestJson\n\n**Public functions:**\n\n| Function | Signature |\n|----------|-----------|\n| `pull_config_path` | `(&Path) -> PathBuf` |\n| `read_pull_config` | `(&Path) -> Result<PullConfig, PullConfigError>` |\n| `write_pull_config` | `(&Path, &PullConfig) -> Result<(), PullConfigError>` |\n| `fetch_published_packages` | `(&str, Option<&str>) -> Result<Vec<Package>, PullError>` |\n| `execute_pull` | `(&Path, &[Package], &[(&str, &str)], bool) -> Result<PullReport, PullError>` |\n| `cloud_pull` | `(&Path, &PullConfig, Option<&str>, bool) -> Result<PullReport, PullError>` |\n\n`execute_pull` is the pure-behavior function (no I/O beyond file writes). `cloud_pull` is the full orchestration: fetch → execute.\n\n### Test Results\n\n| Suite | Tests | Result |\n|-------|-------|--------|\n| `skillmgr-core` | 120 (13 cloud_pull) | All pass |\n| `skillmgr-server` | 56 | All pass |\n| `skillmgr-cli` | 0 (thin main.rs) | N/A |\n| `cargo fmt --check` | — | Clean |\n| `cargo build --workspace` | — | Clean |\n\nCloud pull test coverage: config round-trip, missing config, not-sqlite-conflict, no-targets error, basic export (both targets), limit target, dry-run doesn't write, dry-run doesn't remove, skips unmanaged conflict, updates managed file, unchanged detection, removes stale file, filters only published skills.\n\n### Integration Points\n\n**CLI → Core** (`crates/skillmgr-cli/src/main.rs`):\n- `CloudAction::Pull`: reads pull config → overrides with CLI flags → resolves token (CLI > env > config) → calls `core::cloud_pull()` → prints human or JSON\n- `CloudAction::Config`: reads/writes `pull-config.toml` via `core::read_pull_config()` / `core::write_pull_config()`\n\n**Core → Server** (`fetch_published_packages` at `cloud_pull.rs:319`):\n- Calls `GET {server_url}/api/published` with `Authorization: Bearer {token}`\n- Server endpoint exists at `list_published_handler` (`lib.rs:323`) — returns published packages (filters by status server-side)\n- Client adds `PackageType::Skill` filter (belt-and-suspenders, since server returns all published types)\n\n**Config files (both in `<data_dir>`):**\n- `pull-config.toml` — machine-local, separate from cloud registry `config.toml`\n- `exports/pull-manifest.json` — tracks managed files per target/package/content-hash\n\n### Acceptance Criteria Coverage\n\nAll 19 core/client criteria are met. The 4 server-side criteria (`serve` cloud mode, token auth, Web UI restrictions) remain with worker1. No client upload/push/project-specific pull was added.\n\n### Risks\n\n1. **Per-package error propagation**: If writing one file fails, the entire pull aborts (manifest not updated). The sync module has the same pattern; acceptable for MVP but could be improved to per-package error collection.\n2. **Content hash stability**: Uses `DefaultHasher` which is not guaranteed stable across Rust versions. If manifests need cross-machine portability, switch to SHA-256.\n3. **`/api/published` response shape**: Client deserializes into `Vec<Package>` — if the server response schema changes, `fetch_published_packages` is the single touchpoint.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_ddd2330e3879.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 9,
+      "updated_at": "2026-07-05T11:07:59.531063+00:00"
+    },
+    "finished_at": "2026-07-05T11:07:59.531063+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "All clean. Here's the report.\n\n---\n\n## Core Cloud Pull — Completion Report\n\n### Public API (`skillmgr_core::cloud_pull`)\n\n**Config types:**\n- `PullConfig` — server_url, token, export_targets\n- `PullConfigError` — MissingConfig, Io, TomlDese...",
+  "updated_at": "2026-07-05T11:07:59.531063+00:00"
+}

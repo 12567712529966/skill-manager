@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_activity",
+  "project_id": "e3c5147c935f61408c88eb562940cb48543bdd0d0105da4d6a07999b5e6cf278",
+  "agent_name": "reviewer2-archi",
+  "provider": "claude",
+  "state": "pending",
+  "source": "claude_hook",
+  "event_name": "Notification",
+  "ccb_session_id": "ccb-reviewer2-archi-9ddcb45ac24b",
+  "runtime_dir": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude",
+  "pane_id": "%10",
+  "workspace_path": "/Users/liangmingyang/project/skill-manager",
+  "provider_session_id": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+  "provider_turn_id": null,
+  "model": null,
+  "updated_at": "2026-07-05T10:56:36.649384Z",
+  "diagnostics": {}
+}

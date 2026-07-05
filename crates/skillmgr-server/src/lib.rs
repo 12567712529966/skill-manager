@@ -1,5 +1,13 @@
-//! Local HTTP API server and Web UI host. API behavior stays as a thin layer
-//! over `skillmgr-core`; static assets are served from `web/dist` when built.
+//! HTTP API server and Web UI host.
+//!
+//! Two serving modes:
+//! - **Local** (default): loopback-only, no auth, all `/api/*` routes open.
+//!   Machine-local operations (sync/adopt/settings export targets) are available.
+//! - **Cloud**: token-gated, all `/api/*` require `Authorization: Bearer <token>`.
+//!   Machine-local operations are blocked with 403.
+//!   A published-only read endpoint `/api/published` is added for cloud pull.
+//!
+//! Static assets are served from `web/dist` when built.
 
 use std::path::{Path as FsPath, PathBuf};
 
@@ -8,7 +16,8 @@ use std::collections::HashMap;
 
 use axum::{
     extract::{Path, Query, State},
-    http::StatusCode,
+    http::{header, StatusCode},
+    middleware::{self, Next},
     response::{Html, IntoResponse, Response},
     routing::{get, post},
     Json, Router,
@@ -18,13 +27,56 @@ use serde_json::json;
 use skillmgr_core as core;
 use tower_http::services::{ServeDir, ServeFile};
 
-#[derive(Clone)]
-struct AppState {
-    data_dir: PathBuf,
+// ---------------------------------------------------------------------------
+// Serving mode & config
+// ---------------------------------------------------------------------------
+
+/// Serving mode for the registry server.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ServerMode {
+    /// Local loopback server — no auth, full API surface.
+    Local,
+    /// Cloud authoritative server — token-gated, machine-local ops blocked.
+    Cloud,
 }
 
-/// Builds the API router. Exposed for tests.
+/// Configuration for the registry server.
+#[derive(Clone)]
+pub struct ServerConfig {
+    pub data_dir: PathBuf,
+    pub mode: ServerMode,
+    /// Required when `mode` is `Cloud`; ignored for `Local`.
+    pub token: Option<String>,
+}
+
+// ---------------------------------------------------------------------------
+// App state
+// ---------------------------------------------------------------------------
+
+#[derive(Clone)]
+struct AppState {
+    config: ServerConfig,
+}
+
+// ---------------------------------------------------------------------------
+// Public constructors
+// ---------------------------------------------------------------------------
+
+/// Builds the API router for **local** mode. Kept for test compatibility.
 pub fn app(data_dir: PathBuf) -> Router {
+    app_with_config(ServerConfig {
+        data_dir,
+        mode: ServerMode::Local,
+        token: None,
+    })
+}
+
+/// Builds the API router with the full server configuration.
+pub fn app_with_config(config: ServerConfig) -> Router {
+    let state = AppState {
+        config: config.clone(),
+    };
+
     let api = Router::new()
         .route("/api/status", get(status_handler))
         .route(
@@ -52,39 +104,167 @@ pub fn app(data_dir: PathBuf) -> Router {
         .route("/api/packages/:id/publish", post(publish_package_handler))
         .route("/api/packages/:id/mark-draft", post(mark_draft_handler))
         .route("/api/packages/:id/rollback", post(rollback_package_handler))
-        .with_state(AppState { data_dir });
+        // Published-only canonical package read API (cloud pull).
+        .route("/api/published", get(list_published_handler))
+        // Serving mode introspection for web UI.
+        .route("/api/mode", get(mode_handler))
+        .with_state(state);
 
-    if let Some(dist_dir) = web_dist_dir() {
-        api.fallback_service(
-            ServeDir::new(&dist_dir).fallback(ServeFile::new(dist_dir.join("index.html"))),
-        )
+    // In cloud mode, wrap all /api/* routes with token auth middleware.
+    if config.mode == ServerMode::Cloud {
+        let api = api.layer(middleware::from_fn_with_state(
+            config.token.clone(),
+            require_token,
+        ));
+
+        if let Some(dist_dir) = web_dist_dir() {
+            api.fallback_service(
+                ServeDir::new(&dist_dir).fallback(ServeFile::new(dist_dir.join("index.html"))),
+            )
+        } else {
+            api.route("/", get(web_ui_missing_handler))
+        }
     } else {
-        api.route("/", get(web_ui_missing_handler))
+        if let Some(dist_dir) = web_dist_dir() {
+            api.fallback_service(
+                ServeDir::new(&dist_dir).fallback(ServeFile::new(dist_dir.join("index.html"))),
+            )
+        } else {
+            api.route("/", get(web_ui_missing_handler))
+        }
     }
 }
 
-/// Binds the HTTP API server to `addr` (loopback by default) and serves until
-/// interrupted.
+/// Binds the HTTP API server to `addr` and serves until interrupted.
+/// Uses **local** mode — no auth required.
 pub async fn serve(data_dir: &std::path::Path, addr: &str) -> Result<()> {
+    serve_with_config(
+        ServerConfig {
+            data_dir: data_dir.to_path_buf(),
+            mode: ServerMode::Local,
+            token: None,
+        },
+        addr,
+    )
+    .await
+}
+
+/// Binds the HTTP API server with a full configuration.
+pub async fn serve_with_config(config: ServerConfig, addr: &str) -> Result<()> {
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .with_context(|| format!("failed to bind {addr}"))?;
-    println!("skillmgr serving {addr} (data dir: {})", data_dir.display());
-    axum::serve(listener, app(data_dir.to_path_buf()))
+    let mode_label = match config.mode {
+        ServerMode::Local => "local",
+        ServerMode::Cloud => "cloud",
+    };
+    println!(
+        "skillmgr serving {addr} ({mode_label} mode, data dir: {})",
+        config.data_dir.display()
+    );
+    axum::serve(listener, app_with_config(config))
         .await
         .context("server error")?;
     Ok(())
 }
 
+// ---------------------------------------------------------------------------
+// Token auth middleware (cloud mode only)
+// ---------------------------------------------------------------------------
+
+async fn require_token(
+    State(token): State<Option<String>>,
+    req: axum::extract::Request,
+    next: Next,
+) -> Response {
+    let Some(expected) = token.as_ref().filter(|t| !t.is_empty()) else {
+        // Cloud mode without a configured token — fail closed.
+        return (
+            StatusCode::UNAUTHORIZED,
+            [(header::WWW_AUTHENTICATE, "Bearer")],
+            Json(json!({ "error": "unauthorized: server misconfigured — no token set in cloud mode" })),
+        )
+            .into_response();
+    };
+
+    // /api/mode is a public introspection endpoint — the web UI needs it
+    // to detect the serving mode before presenting a token dialog.
+    if req.uri().path() == "/api/mode" {
+        return next.run(req).await;
+    }
+
+    let auth_header = req
+        .headers()
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+
+    let bearer = auth_header.strip_prefix("Bearer ").unwrap_or("");
+
+    if bearer != expected {
+        return (
+            StatusCode::UNAUTHORIZED,
+            [(header::WWW_AUTHENTICATE, "Bearer")],
+            Json(json!({ "error": "unauthorized: valid Bearer token required" })),
+        )
+            .into_response();
+    }
+
+    next.run(req).await
+}
+
+// ---------------------------------------------------------------------------
+// Machine-local operation guard
+// ---------------------------------------------------------------------------
+
+/// Returns a 403 response if the server is in cloud mode.
+fn reject_in_cloud(state: &AppState) -> Option<Response> {
+    if state.config.mode == ServerMode::Cloud {
+        Some(
+            (
+                StatusCode::FORBIDDEN,
+                Json(json!({ "error": "operation not available in cloud mode: machine-local export targets are not applicable" })),
+            )
+                .into_response(),
+        )
+    } else {
+        None
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Handlers
+// ---------------------------------------------------------------------------
+
 async fn status_handler(State(state): State<AppState>) -> Response {
-    match core::status(&state.data_dir).await {
-        Ok(status) => Json(status).into_response(),
+    match core::status(&state.config.data_dir).await {
+        Ok(status) => {
+            let mut value = serde_json::to_value(&status).unwrap_or(json!({}));
+            if let Some(obj) = value.as_object_mut() {
+                obj.insert(
+                    "mode".to_string(),
+                    json!(match state.config.mode {
+                        ServerMode::Local => "local",
+                        ServerMode::Cloud => "cloud",
+                    }),
+                );
+            }
+            Json(value).into_response()
+        }
         Err(err) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({ "error": err.to_string() })),
         )
             .into_response(),
     }
+}
+
+async fn mode_handler(State(state): State<AppState>) -> Response {
+    let mode = match state.config.mode {
+        ServerMode::Local => "local",
+        ServerMode::Cloud => "cloud",
+    };
+    Json(json!({ "mode": mode })).into_response()
 }
 
 async fn web_ui_missing_handler() -> Html<&'static str> {
@@ -120,14 +300,14 @@ fn has_index(path: &FsPath) -> bool {
 }
 
 async fn list_packages_handler(State(state): State<AppState>) -> Response {
-    match core::list_packages(&state.data_dir).await {
+    match core::list_packages(&state.config.data_dir).await {
         Ok(packages) => Json(packages).into_response(),
         Err(err) => internal_error(err),
     }
 }
 
 async fn get_package_handler(State(state): State<AppState>, Path(id): Path<String>) -> Response {
-    match core::get_package(&state.data_dir, &id).await {
+    match core::get_package(&state.config.data_dir, &id).await {
         Ok(Some(package)) => Json(package).into_response(),
         Ok(None) => (
             StatusCode::NOT_FOUND,
@@ -138,11 +318,26 @@ async fn get_package_handler(State(state): State<AppState>, Path(id): Path<Strin
     }
 }
 
+/// Returns only published packages. Draft packages are excluded.
+/// Used by cloud pull clients to discover canonical packages.
+async fn list_published_handler(State(state): State<AppState>) -> Response {
+    match core::list_packages(&state.config.data_dir).await {
+        Ok(packages) => {
+            let published: Vec<_> = packages
+                .into_iter()
+                .filter(|p| p.status == core::PackageStatus::Published)
+                .collect();
+            Json(published).into_response()
+        }
+        Err(err) => internal_error(err),
+    }
+}
+
 async fn list_package_versions_handler(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Response {
-    match core::list_package_versions(&state.data_dir, &id).await {
+    match core::list_package_versions(&state.config.data_dir, &id).await {
         Ok(versions) => Json(versions).into_response(),
         Err(err) => internal_error(err),
     }
@@ -152,7 +347,7 @@ async fn create_package_handler(
     State(state): State<AppState>,
     Json(mut pkg): Json<core::Package>,
 ) -> Response {
-    match core::create_package(&state.data_dir, &mut pkg).await {
+    match core::create_package(&state.config.data_dir, &mut pkg).await {
         Ok(()) => (StatusCode::CREATED, Json(pkg)).into_response(),
         Err(core::CreatePackageError::Validation(errors)) => (
             StatusCode::BAD_REQUEST,
@@ -193,7 +388,7 @@ async fn install_handler(
             .into_response();
     }
 
-    match core::install_package(&state.data_dir, source).await {
+    match core::install_package(&state.config.data_dir, source).await {
         Ok(result) => (StatusCode::CREATED, Json(result)).into_response(),
         Err(core::InstallError::DuplicateId { id }) => (
             StatusCode::CONFLICT,
@@ -244,7 +439,7 @@ async fn publish_package_handler(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Response {
-    match core::publish_package(&state.data_dir, &id).await {
+    match core::publish_package(&state.config.data_dir, &id).await {
         Ok(Some(pkg)) => (StatusCode::OK, Json(pkg)).into_response(),
         Ok(None) => internal_error(format!("unexpected: publish returned None for '{id}'")),
         Err(core::PublishPackageError::NotFound { .. }) => (
@@ -269,7 +464,7 @@ async fn publish_package_handler(
 }
 
 async fn mark_draft_handler(State(state): State<AppState>, Path(id): Path<String>) -> Response {
-    match core::mark_draft_package(&state.data_dir, &id).await {
+    match core::mark_draft_package(&state.config.data_dir, &id).await {
         Ok(Some(pkg)) => (StatusCode::OK, Json(pkg)).into_response(),
         Ok(None) => internal_error(format!("unexpected: mark_draft returned None for '{id}'")),
         Err(core::MarkDraftError::NotFound { .. }) => (
@@ -310,7 +505,7 @@ async fn rollback_package_handler(
             .into_response();
     }
 
-    match core::rollback_package(&state.data_dir, &id, version).await {
+    match core::rollback_package(&state.config.data_dir, &id, version).await {
         Ok(pkg) => Json(pkg).into_response(),
         Err(core::RollbackPackageError::Uninitialized) => (
             StatusCode::BAD_REQUEST,
@@ -345,7 +540,7 @@ async fn search_handler(
                 .into_response();
         }
     };
-    match core::search_packages(&state.data_dir, &q).await {
+    match core::search_packages(&state.config.data_dir, &q).await {
         Ok(results) => Json(results).into_response(),
         Err(core::SearchError::InvalidQuery) => (
             StatusCode::BAD_REQUEST,
@@ -360,6 +555,9 @@ async fn project_handler(
     State(state): State<AppState>,
     Query(params): Query<HashMap<String, String>>,
 ) -> Response {
+    if let Some(resp) = reject_in_cloud(&state) {
+        return resp;
+    }
     let root = match params.get("root").filter(|value| !value.trim().is_empty()) {
         Some(root) => PathBuf::from(root),
         None => match std::env::current_dir() {
@@ -368,7 +566,7 @@ async fn project_handler(
         },
     };
 
-    match core::project_report(&state.data_dir, &root).await {
+    match core::project_report(&state.config.data_dir, &root).await {
         Ok(report) => Json(report).into_response(),
         Err(core::ProjectConfigError::TomlDeserialize(e)) => (
             StatusCode::BAD_REQUEST,
@@ -380,7 +578,7 @@ async fn project_handler(
 }
 
 async fn settings_get_handler(State(state): State<AppState>) -> Response {
-    match core::read_settings(&state.data_dir) {
+    match core::read_settings(&state.config.data_dir) {
         Ok(settings) => Json(settings).into_response(),
         Err(e) => internal_error(e),
     }
@@ -390,6 +588,9 @@ async fn settings_put_handler(
     State(state): State<AppState>,
     Json(mut settings): Json<core::Settings>,
 ) -> Response {
+    if let Some(resp) = reject_in_cloud(&state) {
+        return resp;
+    }
     if let Err(e) = core::validate_settings(&mut settings) {
         return (
             StatusCode::BAD_REQUEST,
@@ -397,18 +598,24 @@ async fn settings_put_handler(
         )
             .into_response();
     }
-    match core::write_settings(&state.data_dir, &settings) {
+    match core::write_settings(&state.config.data_dir, &settings) {
         Ok(()) => Json(settings).into_response(),
         Err(e) => internal_error(e),
     }
 }
 
-async fn settings_discover_targets_handler() -> Response {
+async fn settings_discover_targets_handler(State(state): State<AppState>) -> Response {
+    if let Some(resp) = reject_in_cloud(&state) {
+        return resp;
+    }
     Json(core::discover_export_targets()).into_response()
 }
 
 async fn sync_handler(State(state): State<AppState>) -> Response {
-    match core::sync_packages(&state.data_dir).await {
+    if let Some(resp) = reject_in_cloud(&state) {
+        return resp;
+    }
+    match core::sync_packages(&state.config.data_dir).await {
         Ok(report) => Json(report).into_response(),
         Err(core::SyncError::NoConfiguredTargets) => (
             StatusCode::BAD_REQUEST,
@@ -425,7 +632,10 @@ async fn sync_handler(State(state): State<AppState>) -> Response {
 }
 
 async fn adopt_handler(State(state): State<AppState>) -> Response {
-    match core::adopt_skills(&state.data_dir).await {
+    if let Some(resp) = reject_in_cloud(&state) {
+        return resp;
+    }
+    match core::adopt_skills(&state.config.data_dir).await {
         Ok(report) => Json(report).into_response(),
         Err(core::AdoptError::NoConfiguredTargets) => (
             StatusCode::BAD_REQUEST,
@@ -1538,5 +1748,337 @@ version = "0.1.0"
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    }
+
+    // --- Cloud mode helpers ---
+
+    fn app_cloud(data_dir: PathBuf, token: &str) -> Router {
+        app_with_config(ServerConfig {
+            data_dir,
+            mode: ServerMode::Cloud,
+            token: Some(token.to_string()),
+        })
+    }
+
+    fn bearer_get(uri: &str, token: &str) -> Request<Body> {
+        Request::builder()
+            .uri(uri)
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::empty())
+            .unwrap()
+    }
+
+    fn bearer_post(uri: &str, token: &str) -> Request<Body> {
+        Request::builder()
+            .uri(uri)
+            .method("POST")
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::empty())
+            .unwrap()
+    }
+
+    // --- Cloud mode: auth gate ---
+
+    #[tokio::test]
+    async fn cloud_unauthorized_no_token_401() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        let response = app_cloud(tmp.path().to_path_buf(), "secret-token")
+            .oneshot(request("/api/packages"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn cloud_unauthorized_wrong_token_401() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        let response = app_cloud(tmp.path().to_path_buf(), "secret-token")
+            .oneshot(bearer_get("/api/packages", "wrong-token"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn cloud_unauthorized_empty_token_401() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        // Empty token in cloud mode must always return 401 (fail-closed).
+        let response = app_cloud(tmp.path().to_path_buf(), "")
+            .oneshot(request("/api/mode"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn cloud_authorized_correct_token_200() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        let response = app_cloud(tmp.path().to_path_buf(), "secret-token")
+            .oneshot(bearer_get("/api/status", "secret-token"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn cloud_token_gates_all_api_endpoints() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        let app = app_cloud(tmp.path().to_path_buf(), "token");
+
+        // /api/mode is public — web UI introspection.
+        let req = Request::builder()
+            .uri("/api/mode")
+            .body(Body::empty())
+            .unwrap();
+        let resp = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(
+            resp.status(),
+            StatusCode::OK,
+            "expected 200 for public /api/mode"
+        );
+
+        // All other /api/* endpoints require auth in cloud mode.
+        let protected: &[&str] = &[
+            "/api/status",
+            "/api/settings",
+            "/api/settings/discover-targets",
+            "/api/search?q=test",
+            "/api/project",
+            "/api/packages",
+            "/api/packages/foo",
+            "/api/packages/foo/versions",
+            "/api/published",
+        ];
+
+        for uri in protected {
+            let req = Request::builder().uri(*uri).body(Body::empty()).unwrap();
+            let resp = app.clone().oneshot(req).await.unwrap();
+            assert_eq!(
+                resp.status(),
+                StatusCode::UNAUTHORIZED,
+                "expected 401 for GET {uri}"
+            );
+        }
+    }
+
+    // --- Cloud mode: published-only API ---
+
+    #[tokio::test]
+    async fn published_endpoint_excludes_drafts() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        // Create a draft and a published package.
+        let mut draft = sample_package("draft-one");
+        core::create_package(tmp.path(), &mut draft).await.unwrap();
+
+        let mut pub_pkg = sample_package("pub-one");
+        core::create_package(tmp.path(), &mut pub_pkg)
+            .await
+            .unwrap();
+        core::publish_package(tmp.path(), "pub-one").await.unwrap();
+
+        // In local mode, /api/published returns only published.
+        let response = app(tmp.path().to_path_buf())
+            .oneshot(request("/api/published"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let value = json_body(response).await;
+        let arr = value.as_array().unwrap();
+        let ids: Vec<&str> = arr.iter().map(|v| v["id"].as_str().unwrap()).collect();
+        assert!(ids.contains(&"pub-one"));
+        assert!(!ids.contains(&"draft-one"));
+    }
+
+    #[tokio::test]
+    async fn published_endpoint_cloud_with_token() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        let mut pub_pkg = sample_package("cloud-pub");
+        core::create_package(tmp.path(), &mut pub_pkg)
+            .await
+            .unwrap();
+        core::publish_package(tmp.path(), "cloud-pub")
+            .await
+            .unwrap();
+
+        let response = app_cloud(tmp.path().to_path_buf(), "tok")
+            .oneshot(bearer_get("/api/published", "tok"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let value = json_body(response).await;
+        assert_eq!(value.as_array().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn published_endpoint_cloud_requires_token() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        let response = app_cloud(tmp.path().to_path_buf(), "tok")
+            .oneshot(request("/api/published"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    // --- Cloud mode: machine-local ops blocked ---
+
+    #[tokio::test]
+    async fn cloud_sync_returns_403() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+        core::write_settings(
+            tmp.path(),
+            &core::Settings {
+                export_targets: core::ExportTargets {
+                    codex: Some(tmp.path().join("codex").display().to_string()),
+                    claude: None,
+                },
+            },
+        )
+        .unwrap();
+
+        let response = app_cloud(tmp.path().to_path_buf(), "tok")
+            .oneshot(bearer_post("/api/sync", "tok"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    async fn cloud_adopt_returns_403() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        let response = app_cloud(tmp.path().to_path_buf(), "tok")
+            .oneshot(bearer_post("/api/adopt", "tok"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    async fn cloud_settings_put_returns_403() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        let body = serde_json::json!({
+            "export_targets": { "codex": "/some/path", "claude": null }
+        });
+        let req = Request::builder()
+            .uri("/api/settings")
+            .method("PUT")
+            .header("content-type", "application/json")
+            .header("authorization", "Bearer tok")
+            .body(Body::from(serde_json::to_string(&body).unwrap()))
+            .unwrap();
+
+        let response = app_cloud(tmp.path().to_path_buf(), "tok")
+            .oneshot(req)
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    async fn cloud_discover_targets_returns_403() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        let response = app_cloud(tmp.path().to_path_buf(), "tok")
+            .oneshot(bearer_get("/api/settings/discover-targets", "tok"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    async fn cloud_project_returns_403() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        let response = app_cloud(tmp.path().to_path_buf(), "tok")
+            .oneshot(bearer_get("/api/project?root=/some/path", "tok"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    async fn cloud_unauthorized_includes_www_authenticate_header() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+
+        let response = app_cloud(tmp.path().to_path_buf(), "secret-token")
+            .oneshot(request("/api/packages"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            response
+                .headers()
+                .get(header::WWW_AUTHENTICATE)
+                .map(|v| v.to_str().unwrap()),
+            Some("Bearer")
+        );
+    }
+
+    // --- Local mode: machine-local ops still work ---
+
+    #[tokio::test]
+    async fn local_mode_sync_not_blocked() {
+        let tmp = tempfile::tempdir().unwrap();
+        core::init(tmp.path()).await.unwrap();
+        core::write_settings(
+            tmp.path(),
+            &core::Settings {
+                export_targets: core::ExportTargets {
+                    codex: Some(tmp.path().join("codex").display().to_string()),
+                    claude: None,
+                },
+            },
+        )
+        .unwrap();
+        let mut pkg = sample_package("local-sync");
+        core::create_package(tmp.path(), &mut pkg).await.unwrap();
+        core::publish_package(tmp.path(), "local-sync")
+            .await
+            .unwrap();
+
+        // Local mode: sync still works (returns 200, not 403).
+        let response = app(tmp.path().to_path_buf())
+            .oneshot(post_empty("/api/sync"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn local_mode_settings_put_not_blocked() {
+        let tmp = tempfile::tempdir().unwrap();
+
+        let body = serde_json::json!({
+            "export_targets": { "codex": "/local/path", "claude": null }
+        });
+        let response = app(tmp.path().to_path_buf())
+            .oneshot(put_json("/api/settings", &body))
+            .await
+            .unwrap();
+        // Not 403 — local mode allows settings.
+        assert_eq!(response.status(), StatusCode::OK);
     }
 }

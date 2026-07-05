@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_10babac30e32",
+  "agent_name": "worker1-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "de5b6999ced0fcd5ec582821aa90b4a130fbc7eebde5c465fb37f5828853b983",
+    "last_reply_at": "2026-07-05T04:10:42.547355+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_10babac30e32.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:10:42.547355+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_10babac30e32 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_10babac30e32-art_a9ed0d7097d541ab.txt\nBytes: 9062\nSHA256: b46fe38850e06126f9643dc1100fbd634fcd3528918a06f9b46edb7495e8ec13\n\nPreview:\n## 0001 Workbench Action Bar — 实现指令清单\n\n### 与 0002/0004 的接口约定\n\n| 接口点 | 0001 提供 | 0002 消费 | 0004 消费 |\n|--------|----------|----------|----------|\n| `selectedIds: Set<string>` | props 传入 ActionBar | 表格行 checkbox 写入 | 批量操作后清空 |\n| Publish Selected 按钮 | 在 ActionBar 中（条件渲染） | — | 强调 visible count + 操作后刷新清空 |\n| Mark Draft Selected 按钮 | 在 ActionBar 中（条件渲染） | — | 保留可逆生命周期 |\n| ActionBar 插入位置 | metrics 下方、filters 上方 | 其下接 `<SkillTable>` | — |\n\n---\n\n### 一、需要新增的最小 JSX 组件\n\n#### `<WorkbenchActionBar>` — 建议放在 `main.tsx` 同文件内（无需新建文件）\n\n```\nProps:\n  // Install\n  source: string\n  onSourceChange: (v: string) => void\n  onInstall: (e: FormEvent) => void\n  // Search\n  query: string\n  onQueryChange: (v: string) => void\n  onSearch: (e: FormEvent) => void\n  results: Package[]\n  onSelectResult: (id: string) => void\n  // Export Targets\n  codex: string\n  claude: string\n  onCodexChange: (v: string) => void\n  onClaudeChange: (v: string) => void\n  onSaveExports: (e: FormEvent) => void\n  targetSuggestions: TargetSuggestion[]\n  // Batch\n  selectedIds: Set<string>\n  onBatchPublish: () => void\n  onBatchMarkDraft: () => void\n  onClearSelection: () => void\n  // Sync / Adopt\n  onSync: () => void\n  onAdopt: () => void\n  //\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_10babac30e32.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:10:42.547355+00:00"
+    },
+    "finished_at": "2026-07-05T04:10:42.547355+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_a9ed0d7097d541ab",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_10babac30e32-art_a9ed0d7097d541ab.txt",
+        "bytes": 9062,
+        "sha256": "b46fe38850e06126f9643dc1100fbd634fcd3528918a06f9b46edb7495e8ec13",
+        "encoding": "utf-8",
+        "preview": "## 0001 Workbench Action Bar — 实现指令清单\n\n### 与 0002/0004 的接口约定\n\n| 接口点 | 0001 提供 | 0002 消费 | 0004 消费 |\n|--------|----------|----------|----------|\n| `selectedIds: Set<string>` | props 传入 ActionBar | 表格行 checkbox 写入 | 批量操作后清空 |\n| Publish Selected 按钮 | 在 ActionBar 中（条件渲染） | — | 强调 visible count + 操作后刷新清空 |\n| Mark Draft Selected 按钮 | 在 ActionBar 中（条件渲染） | — | 保留可逆生命周期 |\n| ActionBar 插入位置 | metrics 下方、filters 上方 | 其下接 `<SkillTable>` | — |\n\n---\n\n### 一、需要新增的最小 JSX 组件\n\n#### `<WorkbenchActionBar>` — 建议放在 `main.tsx` 同文件内（无需新建文件）\n\n```\nProps:\n  // Install\n  source: string\n  onSourceChange: (v: string) => void\n  onInstall: (e: FormEvent) => void\n  // Search\n  query: string\n  onQueryChange: (v: string) => void\n  onSearch: (e: FormEvent) => void\n  results: Package[]\n  onSelectResult: (id: string) => void\n  // Export Targets\n  codex: string\n  claude: string\n  onCodexChange: (v: string) => void\n  onClaudeChange: (v: string) => void\n  onSaveExports: (e: FormEvent) => void\n  targetSuggestions: TargetSuggestion[]\n  // Batch\n  selectedIds: Set<string>\n  onBatchPublish: () => void\n  onBatchMarkDraft: () => void\n  onClearSelection: () => void\n  // Sync / Adopt\n  onSync: () => void\n  onAdopt: () => void\n  //\n...[truncated]",
+        "created_at": "2026-07-05T04:10:42.547355+00:00",
+        "expires_at": "2026-07-06T04:10:42.547355Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_10babac30e32 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_10babac30e32-art_a9ed0d7097d541ab.txt\nByte...",
+  "updated_at": "2026-07-05T04:10:42.547355+00:00"
+}

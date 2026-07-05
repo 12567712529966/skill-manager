@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_bd22e530e903",
+  "agent_name": "worker1-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "3e794e0bbfc2ae35ebc9d2b1832e6e2f8bf86501949d34eb7097aa7d8acb25d8",
+    "last_reply_at": "2026-07-05T10:31:10.769761+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_bd22e530e903.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 12,
+      "updated_at": "2026-07-05T10:31:10.769761+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "完成。总结：\n\n### 变更文件\n\n| 文件 | 操作 |\n|------|------|\n| `crates/skillmgr-core/src/cloud_pull.rs` | 重构：提取 `execute_pull`、消除 90+ 行重复代码 |\n| `crates/skillmgr-core/src/pull.rs` | 删除（冗余，已由 cloud_pull.rs 涵盖） |\n| `crates/skillmgr-core/src/lib.rs` | 无改动（已有 `mod cloud_pull; pub use cloud_pull::*;`） |\n\n### 公共 API\n\n| 函数/类型 | 签名 |\n|-----------|------|\n| `execute_pull` | `pub fn execute_pull(data_dir: &Path, published_packages: &[Package], target_names_and_roots: &[(&str, &str)], dry_run: bool) -> Result<PullReport, PullError>` |\n| `cloud_pull` | `pub async fn cloud_pull(data_dir: &Path, config: &PullConfig, limit_target: Option<&str>, dry_run: bool) -> Result<PullReport, PullError>` |\n| `fetch_published_packages` | `pub async fn fetch_published_packages(server_url: &str, token: Option<&str>) -> Result<Vec<Package>, PullError>` |\n| `PullConfig` | `{ server_url, token, export_targets }` + `read_pull_config` / `write_pull_config` |\n| `PullReport` | `{ added, updated, removed, unchanged, skipped_conflict, errors }` + `is_empty()` |\n| `PullEntry` | `{ target, package_id, version, path }` |\n| `PullConflict` | `{ target, package_id, path, reason }` |\n| `PullErrorItem` | `{ package_id: Option<String>, message }` |\n\n**核心行为函数 `execute_pull`** 是同步纯函数，接收 Package 列表 + 目标列表，执行完整 materialize → conflict detect → manifest manage → stale cleanup 流程。CLI/server 层可直接调用它，无需 HTTP fetch 或 config 解析。\n\n### 测试结果\n\n- `cargo test -p skillmgr-core` — **120 passed, 0 failed**\n- `cargo fmt --check` — PASS\n- 覆盖场景：add / update / remove / unchanged / conflict / dry_run / target_limit / draft_skip / mcp_skip / idempotent / content-hash change detection / empty dir cleanup\n- 唯一失败是预存的 doc-test `sqlx` crate not found（与本次改动无关）\n\n### 风险\n\n- `execute_pull` 和 `cloud_pull` 共享同一个 pull manifest 文件（`exports/pull-manifest.json`）\n- `fetch_published_packages` 依赖 `reqwest`，需要在 `Cargo.toml` 中保持该依赖\n- 与现有 sync 模块完全独立：pull manifest 和 sync manifest 是不同的文件，互不干扰",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "e12bdfa7-7a7d-4caf-9940-e2d7b7e1c1b4",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker1-coder/provider-runtime/claude/completion/events/job_bd22e530e903.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 12,
+      "updated_at": "2026-07-05T10:31:10.769761+00:00"
+    },
+    "finished_at": "2026-07-05T10:31:10.769761+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "完成。总结：\n\n### 变更文件\n\n| 文件 | 操作 |\n|------|------|\n| `crates/skillmgr-core/src/cloud_pull.rs` | 重构：提取 `execute_pull`、消除 90+ 行重复代码 |\n| `crates/skillmgr-core/src/pull.rs` | 删除（冗余，已由 cloud_pull.rs 涵盖） |\n| `crates/skillmgr-core/src/lib.rs` | 无改动（已有...",
+  "updated_at": "2026-07-05T10:31:10.769761+00:00"
+}

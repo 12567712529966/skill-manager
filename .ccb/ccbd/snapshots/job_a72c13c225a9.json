@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_a72c13c225a9",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "2b96d3ea2805f5c07977da94a0ff4927b904a432a41165741af6b6eb5840040f",
+    "last_reply_at": "2026-07-05T10:56:42.678344Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_a72c13c225a9",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 5,
+      "updated_at": "2026-07-05T10:56:42.678344Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "Let me verify the current state of all five requirements against the code.\n56 tests pass. Let me verify the handler guards and public API surface are all in place.\nAll 5 requirements are already in place. Here's the verification:\n\n**1. Fail-closed (no token in cloud mode)**\n`require_token` lines 180-187: empty/missing token → 401 `WWW-Authenticate: Bearer`. All `/api/*` blocked. Test: `cloud_unauthorized_empty_token_401`.\n\n**2. Machine-local endpoints → 403**\n`project_handler` line 557 and `settings_discover_targets_handler` line 607 both call `reject_in_cloud`. Tests: `cloud_project_returns_403`, `cloud_discover_targets_returns_403`. Also blocked: PUT settings, sync, adopt.\n\n**3. GET /api/mode → `{\"mode\":\"local\"|\"cloud\"}`**\n`mode_handler` lines 261-267. Public even in cloud mode (line 191). Tested in `cloud_token_gates_all_api_endpoints`.\n\n**4. /api/published → published only**\n`list_published_handler` lines 322-333 filters by `PackageStatus::Published`. Tests: `published_endpoint_excludes_drafts`, `published_endpoint_cloud_with_token`, `published_endpoint_cloud_requires_token`.\n\n**5. `serve_with_config` for CLI**\nPublic function at line 153 accepts `ServerConfig { data_dir, mode, token }`. `ServerConfig` and `ServerMode` are both `pub`.\n\n**Test suite**: 56 passed, 0 failed. Cloud-specific tests (12 total):\n\n| Test | Verifies |\n|---|---|\n| `cloud_unauthorized_empty_token_401` | empty token → 401 fail-closed |\n| `cloud_unauthorized_no_token_401` | no token on protected endpoint → 401 |\n| `cloud_unauthorized_wrong_token_401` | wrong token → 401 |\n| `cloud_unauthorized_includes_www_authenticate_header` | 401 carries `WWW-Authenticate: Bearer` |\n| `cloud_authorized_correct_token_200` | correct token → 200 |\n| `cloud_token_gates_all_api_endpoints` | public vs protected endpoint matrix |\n| `cloud_sync_returns_403` | sync blocked in cloud |\n| `cloud_adopt_returns_403` | adopt blocked in cloud |\n| `cloud_settings_put_returns_403` | PUT settings blocked in cloud |\n| `cloud_discover_targets_returns_403` | discover-targets blocked in cloud |\n| `cloud_project_returns_403` | project blocked in cloud |\n| `published_endpoint_cloud_*` (×3) | published API auth + filtering |\n\nNo blockers. Ready for worker3 CLI alignment on `serve_with_config`.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_a72c13c225a9",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 5,
+      "updated_at": "2026-07-05T10:56:42.678344Z"
+    },
+    "finished_at": "2026-07-05T10:56:42.678344Z",
+    "diagnostics": {}
+  },
+  "latest_reply_preview": "Let me verify the current state of all five requirements against the code.\n56 tests pass. Let me verify the handler guards and public API surface are all in place.\nAll 5 requirements are already in place. Here's the verification:\n\n**1. Fail...",
+  "updated_at": "2026-07-05T10:56:42.678344Z"
+}

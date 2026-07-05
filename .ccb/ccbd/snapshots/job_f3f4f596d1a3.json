@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_f3f4f596d1a3",
+  "agent_name": "reviewer1-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "f0864ab9a41044d4b9df600bc3e79a6c9d5cf631980710c09b78f4c974def69f",
+    "last_reply_at": "2026-07-05T04:54:20.522968+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "871a4135-c492-4fd3-b42e-0390be5c9ec6",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer1-archi/provider-runtime/claude/completion/events/job_f3f4f596d1a3.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:54:20.522968+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_f3f4f596d1a3 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_f3f4f596d1a3-art_364b9dc8e029402d.txt\nBytes: 6305\nSHA256: 8fea86cbe55092003cd4860a3a5c468ed09da306f5697ce16adfdea176f4df99\n\nPreview:\n## 最终态对抗性复核：0001-0004 Gate 5/5 PASS\n\n---\n\n### 攻击 1：Table 内部滚动 → projectPanel/键盘不可达？\n\n**projectPanel 可达性**\n\nDOM 路径：projectPanel (L837) 在 `<main>` (L578-874) 内部，`main` 有 `overflow-y: auto`。表格在 `.tableWrap` 内独立滚动，触底后 scroll chaining 将剩余滚动量传递给 `main`。\n\n| 输入方式 | 到达 projectPanel | 机制 |\n|---|---|---|\n| 鼠标滚轮 | ✓ | scroll chaining，tableWrap 触底 → main 接管 |\n| 触控板 | ✓ | 同上，惯性滚动自然传递 |\n| 键盘 Tab | ≈ | Tab 逐步前进，聚焦到 projectPanel 内元素时浏览器自动滚动 main 以露出来 |\n| 键盘 PageDown | ✗ | `main` 无 `tabindex`，PageDown 被 body overflow:hidden 拦截（已知负债） |\n\n**可验证判据**：\n> 加载 ≥20 个包 → 鼠标在表格区域向下滚到底 → 继续滚 → projectPanel 应滚入视口。若卡住无法到达则为 P0。\n\n**判定：不阻塞。** 鼠标/触控板可达，键盘不可达是已知 P2-4 负债。\n\n---\n\n### 攻击 2：body overflow:hidden + main scroll → 可访问性风险？\n\n| 检查项 | 状态 | 详情 |\n|---|---|---|\n| PageDown/Space 滚动 main | **⚠** | `main` 无 `tabindex`，键盘事件不路由到 main |\n| Cmd+F 页内查找 | ✓ | 浏览器向上查找最近 scrollable ancestor (main)，匹配项可见 |\n| 屏幕阅读器 landmark | ✓ | `<main>` 隐式 role=\"main\"，读屏器可发现滚动区域 |\n| 移动端 overscroll | ✓ | ≤980px 恢复 `overflow: visible`，橡皮筋效果正常 |\n| 焦点陷阱 | ✓ | 无 position:fixed 覆盖层，无焦点循环 |\n\n**可验证判据**：\n> 打开 Web UI，不点击任何元素，按 PageDown → 应滚动。若不滚动 → P1。\n> VoiceOver 导航到 main → 应播报 \"main\" landmark。若不播报 → P1。\n\n**判定：P1 risk。** 非本次引入（body overflow 替换了原来的 body s\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "871a4135-c492-4fd3-b42e-0390be5c9ec6",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer1-archi/provider-runtime/claude/completion/events/job_f3f4f596d1a3.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:54:20.522968+00:00"
+    },
+    "finished_at": "2026-07-05T04:54:20.522968+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_364b9dc8e029402d",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_f3f4f596d1a3-art_364b9dc8e029402d.txt",
+        "bytes": 6305,
+        "sha256": "8fea86cbe55092003cd4860a3a5c468ed09da306f5697ce16adfdea176f4df99",
+        "encoding": "utf-8",
+        "preview": "## 最终态对抗性复核：0001-0004 Gate 5/5 PASS\n\n---\n\n### 攻击 1：Table 内部滚动 → projectPanel/键盘不可达？\n\n**projectPanel 可达性**\n\nDOM 路径：projectPanel (L837) 在 `<main>` (L578-874) 内部，`main` 有 `overflow-y: auto`。表格在 `.tableWrap` 内独立滚动，触底后 scroll chaining 将剩余滚动量传递给 `main`。\n\n| 输入方式 | 到达 projectPanel | 机制 |\n|---|---|---|\n| 鼠标滚轮 | ✓ | scroll chaining，tableWrap 触底 → main 接管 |\n| 触控板 | ✓ | 同上，惯性滚动自然传递 |\n| 键盘 Tab | ≈ | Tab 逐步前进，聚焦到 projectPanel 内元素时浏览器自动滚动 main 以露出来 |\n| 键盘 PageDown | ✗ | `main` 无 `tabindex`，PageDown 被 body overflow:hidden 拦截（已知负债） |\n\n**可验证判据**：\n> 加载 ≥20 个包 → 鼠标在表格区域向下滚到底 → 继续滚 → projectPanel 应滚入视口。若卡住无法到达则为 P0。\n\n**判定：不阻塞。** 鼠标/触控板可达，键盘不可达是已知 P2-4 负债。\n\n---\n\n### 攻击 2：body overflow:hidden + main scroll → 可访问性风险？\n\n| 检查项 | 状态 | 详情 |\n|---|---|---|\n| PageDown/Space 滚动 main | **⚠** | `main` 无 `tabindex`，键盘事件不路由到 main |\n| Cmd+F 页内查找 | ✓ | 浏览器向上查找最近 scrollable ancestor (main)，匹配项可见 |\n| 屏幕阅读器 landmark | ✓ | `<main>` 隐式 role=\"main\"，读屏器可发现滚动区域 |\n| 移动端 overscroll | ✓ | ≤980px 恢复 `overflow: visible`，橡皮筋效果正常 |\n| 焦点陷阱 | ✓ | 无 position:fixed 覆盖层，无焦点循环 |\n\n**可验证判据**：\n> 打开 Web UI，不点击任何元素，按 PageDown → 应滚动。若不滚动 → P1。\n> VoiceOver 导航到 main → 应播报 \"main\" landmark。若不播报 → P1。\n\n**判定：P1 risk。** 非本次引入（body overflow 替换了原来的 body s\n...[truncated]",
+        "created_at": "2026-07-05T04:54:20.522968+00:00",
+        "expires_at": "2026-07-06T04:54:20.522968Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_f3f4f596d1a3 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_f3f4f596d1a3-art_364b9dc8e029402d.txt\nByte...",
+  "updated_at": "2026-07-05T04:54:20.522968+00:00"
+}

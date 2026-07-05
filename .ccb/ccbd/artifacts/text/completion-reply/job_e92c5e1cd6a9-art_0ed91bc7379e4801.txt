@@ -1,0 +1,172 @@
+Here is the design review for `docs/issues/0003-sticky-skill-detail-pane.md`.
+
+---
+
+## Design Review: Sticky Skill Detail Pane
+
+### Current Architecture
+
+The layout uses a simple 2-column CSS Grid (`.layout`, line 182–186 of `styles.css`):
+
+```css
+.layout {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: 16px;
+}
+```
+
+Both columns stretch to the same row height (`align-items: stretch` is the grid default). When the left list is long, the right detail panel stretches too — creating the blank area the issue describes. The `<pre>` already has `max-height: 360px; overflow: auto`, but this is a fixed clamp, not viewport-filling.
+
+The detail panel's DOM order in `main.tsx` (lines 527–593) is:
+
+```
+panelHeader → detailGrid → description → tags → <pre> → actions (Publish) → versions
+```
+
+The Publish button and Published Versions sit **below** the raw content in the DOM.
+
+---
+
+### Proposed Implementation
+
+Three discrete changes — all confined to CSS and JSX reordering, no new dependencies:
+
+#### 1. CSS: Sticky layout + scroll container (`styles.css`)
+
+**Change the grid to not stretch items:**
+```css
+.layout {
+  align-items: start;  /* panels size to their own content */
+}
+```
+
+**Make the detail panel sticky and constrain its height:**
+```css
+.detailPanel {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+```
+
+**Replace the fixed `max-height` on `<pre>` with a flex-based scroll container:**
+```css
+.detailPanel pre {
+  max-height: none;  /* was 360px; now handled by .detailBody */
+}
+
+.detailBody {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;  /* critical: allows flex child to shrink below content height */
+}
+```
+
+**Responsive fallback** — at `max-width: 980px`, the layout stacks to single column. Remove sticky there:
+```css
+@media (max-width: 980px) {
+  .detailPanel {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .detailBody {
+    overflow-y: visible;
+    max-height: none;
+  }
+}
+```
+
+#### 2. JSX: Reorder content + add scroll wrapper (`main.tsx`)
+
+Move the **Publish button** above `<pre>`, and wrap `<pre>` + `.versions` in a scrollable `<div>`:
+
+```
+panelHeader
+→ detailGrid         ─┐
+→ description         ├─ fixed (always visible)
+→ tags                │
+→ actions (Publish)   ─┘
+→ .detailBody         ─┐
+  → <pre>              ├─ scrollable
+  → .versions          │
+                       ─┘
+```
+
+The relevant JSX diff (lines 533–589):
+
+```
+// Before (current order):         // After (proposed order):
+detailGrid                         detailGrid
+description                        description
+tags                               tags
+<pre>                              actions (Publish)
+actions (Publish)                  <div className="detailBody">
+versions                             <pre>
+                                      versions
+                                    </div>
+```
+
+#### 3. No changes to: data fetching, state management, event handlers, or the list panel
+
+The `useEffect` for fetching versions (lines 200–208), the `selected` memo (lines 126–129), and all action handlers stay untouched.
+
+---
+
+### Acceptance Criteria Mapping
+
+| AC | How it's met |
+|---|---|
+| Selecting bottom-row package: details visible | `position: sticky; top: 24px` keeps the detail pane in the viewport as the user scrolls the list |
+| Summary/metadata/Publish above raw content | Publish button moved above `<pre>` in the DOM; metadata grid, description, tags, and actions all in the non-scrolling top section |
+| Raw content scrolls inside the pane | `.detailBody` has `overflow-y: auto; flex: 1` — fills remaining vertical space and scrolls independently |
+| Long content: no blank area | `align-items: start` prevents the grid from stretching both columns to match; left list can be taller than right pane |
+| Published Versions retained | `.versions` section moved into `.detailBody`, scrollable but accessible |
+| `npm run build` passes | No new imports, packages, or TypeScript changes |
+
+---
+
+### Risks and Edge Cases
+
+| Scenario | Behavior | Mitigation |
+|---|---|---|
+| **Very short raw content** | `.detailBody` shrinks to fit; no useless scrollbar | `overflow-y: auto` only renders scrollbar when needed |
+| **Extremely long raw content** | Scrolls within `.detailBody`; fixed top section never scrolls away | `min-height: 0` on the flex child is critical — without it, the flex child won't shrink and will overflow the panel |
+| **No package selected** | The empty state `<p className="empty">` renders inside the panel normally | No structural change to the empty branch |
+| **Mobile viewport (≤980px)** | Layout stacks single-column; sticky is disabled | `@media` override — sticky on mobile would trap the user with no way to see the list |
+| **Publish action already disabled** | Button renders but is `disabled` — still visible | Only the DOM position changes, not the logic |
+| **Package list shorter than viewport** | Sticky has no effect (panel rests at natural position) | Harmless — `position: sticky` degrades gracefully |
+| **Browser compatibility** | `position: sticky` with flex column children is supported in all modern browsers | No polyfill needed |
+
+---
+
+### What's Not in Scope (intentionally)
+
+- **Making the left list independently scrollable.** The sticky pane alone solves the stated problem. Adding `overflow-y: auto` to `.listPanel` would be a separate enhancement.
+- **Collapsible versions section.** Versions stay in the scroll area below content. If users frequently need to reach versions without scrolling past long content, a future issue could add a collapsible accordion or a tab switcher.
+- **Smooth-scroll to selected row.** Not requested. The current `onClick` sets `selectedId` instantly; the sticky pane makes the result visible regardless of scroll position.
+
+---
+
+### Verification Commands
+
+```bash
+cd web
+npm run build          # must pass
+npm run dev            # manual browser check:
+                       # 1. Filter to show many packages
+                       # 2. Click the bottom row
+                       # 3. Verify: detail header (name, metadata, Publish) is in viewport
+                       # 4. Verify: raw content scrolls independently within the pane
+                       # 5. Resize to mobile width, confirm no breakage
+```
+
+---
+
+### Summary
+
+The plan is low-risk: two CSS additions (~15 lines), one JSX reorder (~10 lines moved), no new dependencies. The `position: sticky` + `flex` column pattern is a standard way to create a "sticky sidebar with internal scroll" and maps directly onto all five acceptance criteria. The only gotcha is `min-height: 0` on the flex scroll child — without it, the browser won't shrink the child below its intrinsic content height, breaking the scroll behavior.

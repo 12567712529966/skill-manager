@@ -1,0 +1,231 @@
+现在我有了完整的图景——代码已部分实现。以下是基于实际代码的审查。
+
+---
+
+## 安全与测试审查：Cloud Authoritative Registry Pull
+
+**实施状态：** 服务端云模式在 `skillmgr-server/src/lib.rs` 中部分实现。客户端 Cloud Pull（CLI 命令、Pull Manifest、Pull Report、Client Adapter）尚未在 `skillmgr-cli` 或 `skillmgr-core` 中存在。
+
+---
+
+### P0 风险（阻塞合并）
+
+#### P0-1. Token 比较非恒定时间 → 时序旁路
+
+**位置：** `crates/skillmgr-server/src/lib.rs:190`
+```rust
+if bearer != expected {
+```
+
+`&str` 的 `!=` 在第一个不匹配字节处提前返回。攻击者可通过测量响应时间逐字节推断 token。单 token 模式下利用难度较高（需本地网络+大量样本），但这是安全基础卫生问题。
+
+**修复：** 使用恒定时间比较（`subtle` crate 或手动实现）。
+
+**负面测试：** 使用 `perf` / 火焰图测量不同 prefix 匹配程度的认证请求响应时间差异。
+
+---
+
+#### P0-2. Token 为空时 fail-open → 云模式无保护
+
+**位置：** `crates/skillmgr-server/src/lib.rs:176-180`
+```rust
+let Some(expected) = token.as_ref().filter(|t| !t.is_empty()) else {
+    return next.run(req).await;  // ← 放行所有请求!
+};
+```
+
+若部署时忘记设置 `SKILLMGR_TOKEN` 环境变量（或设为空字符串），云模式下所有 `/api/*` 无认证直接放行。这是灾难性配置错误——silent failure, no warning。
+
+**修复：** 云模式下 token 为 None/empty 时应返回 500 或直接 `panic!`（拒绝启动），而非静默放行。
+
+**负面测试：**
+```bash
+# 以 cloud mode 启动但不设置 token
+unset SKILLMGR_TOKEN
+cargo run -p skillmgr-cli -- serve --mode cloud &
+# 无 token 请求应被拒绝
+curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/api/status
+# 期望 401 或 500，实际若返回 200 即为 P0-2 命中
+```
+
+---
+
+#### P0-3. CLI 无云模式入口 → 云模式代码路径不可达
+
+**位置：** `crates/skillmgr-cli/src/main.rs:109-110`
+```rust
+Command::Serve { addr } => {
+    server::serve(&data_dir, &addr).await?;  // 始终 Local 模式
+```
+
+无 `--mode` 或 `--token` flag，`server::serve()` 硬编码 `ServerMode::Local`。服务端云模式代码存在但无法从 CLI 启动。
+
+同理，`Command` 枚举无 `CloudPull` 变体——Cloud Pull 工作流完全不存在。
+
+**修复：** 给 `Serve` 子命令添加 `--mode` 和 `--token` flags，新增 `CloudPull` 子命令。
+
+---
+
+#### P0-4. `/api/published` 不过滤 draft → 数据泄露
+
+**位置：** `crates/skillmgr-server/src/lib.rs:288-299`
+```rust
+async fn list_published_handler(State(state): State<AppState>) -> Response {
+    match core::list_packages(&state.config.data_dir).await {
+        Ok(packages) => {
+            let published: Vec<_> = packages
+                .into_iter()
+                .filter(|p| p.status == core::PackageStatus::Published)
+                .collect();
+```
+
+客户端过滤：从 DB 拉取全量包后在内存中过滤。若 registry 有 10000 个 draft + 5 个 published，每次 pull 都传输全量数据再丢弃 99.95%。更严重的是，`list_packages` 返回的 Package 包含完整 `content` 字段——draft 内容通过网络传输到客户端再被丢弃。
+
+**修复：** 添加 `list_published_packages()` 到 core，使用 SQL `WHERE status = 'published'` 过滤。
+
+**负面测试：**
+```bash
+# 创建 100 个 draft + 1 个 published，抓取 /api/published 的响应体大小
+# 若响应体接近 101 个包的体积（而非 1 个），即为泄露
+```
+
+---
+
+#### P0-5. Cloud Pull 客户端代码完全缺失
+
+以下功能在设计文档中已定义但代码中不存在：
+- CLI `cloud pull` 子命令
+- Pull Manifest 结构体、存储、读写
+- Pull Report 结构体、JSON/human 输出
+- 从 Authoritative Registry 拉取 `/api/published` 的 HTTP 客户端
+- Client Adapter 将 canonical 数据写入 Export Target
+- dry-run 模式
+- conflict 检测（unmanaged 文件保护）
+- remove 逻辑（manifest-managed 文件清理）
+- `--json` / `--target` / `--dry-run` flags
+- Machine-Local Pull Configuration
+
+这些是 issue 中列出的核心交付物，全部未实现。
+
+---
+
+### P1 风险（建议本次修）
+
+#### P1-1. `settings_get_handler` 在云模式未阻止
+
+**位置：** `lib.rs:542-547` — 无 `reject_in_cloud()` 调用。
+
+云模式下 GET settings 仍然返回 export target 路径。虽然不可编辑（PUT 被阻止），但信息泄露云 registry 的文件系统路径。
+
+---
+
+#### P1-2. `settings_discover_targets_handler` 在云模式未阻止
+
+**位置：** `lib.rs:569-571` — 无 `reject_in_cloud()` 调用。
+
+此端点扫描本地文件系统查找 Codex/Claude 路径，属于 machine-local 操作。
+
+---
+
+#### P1-3. `project_handler` 在云模式未阻止
+
+**位置：** `lib.rs:519-539` — 无 `reject_in_cloud()` 调用。
+
+Query 参数 `root` 允许读取任意路径的项目配置文件，属于 machine-local 操作。
+
+---
+
+#### P1-4. Auth middleware 响应缺少 `WWW-Authenticate` header
+
+**位置：** `lib.rs:191-196` — 401 响应缺少标准 `WWW-Authenticate: Bearer` header。HTTP 客户端库（如 reqwest）依赖此 header 自动触发 token 重试。
+
+---
+
+#### P1-5. 无服务端测试覆盖云模式
+
+**位置：** `lib.rs` 测试模块 (L631-1711) — 所有测试使用 `app(data_dir)`（始终 Local 模式）。没有测试：
+- cloud 模式下 `/api/*` 返回 401（无 token）
+- cloud 模式下 `/api/*` 返回 200（有效 token）
+- cloud 模式下 settings/sync/adopt 返回 403
+- `/api/published` 仅返回 published 包
+- token 为空时的行为
+
+---
+
+#### P1-6. 静态文件在 cloud 模式下无 auth 保护
+
+**位置：** `lib.rs:118-125` — `ServeDir` fallback 在 auth middleware 层之外。若 Web UI 有 API 调试面板或状态页面显示 token，可被未认证用户访问。当前 Web UI 无此类泄露，但架构上 middleware 顺序不保护静态资产。
+
+---
+
+### 负面测试清单（必须执行）
+
+```
+# === 认证负面测试 ===
+
+# N1: 无 token → 所有 /api/* 返回 401
+for route in /api/status /api/settings /api/packages /api/packages/any \
+  /api/packages/any/versions /api/search?q=x /api/published \
+  /api/install /api/adopt /api/sync /api/project \
+  /api/settings/discover-targets; do
+  assert_401 "GET/POST $route without token"
+done
+
+# N2: 错误 token → 401（非 500）
+curl -H "Authorization: Bearer wrong-token" http://localhost:8080/api/status
+assert_401
+
+# N3: 畸形 token header → 401（非 panic/500）
+curl -H "Authorization: Bearer" http://localhost:8080/api/status         # 空 token
+curl -H "Authorization: Basic dGVzdDp0ZXN0" http://localhost:8080/api/status  # 非 Bearer
+curl -H "Authorization: Bearer token with spaces" http://localhost:8080/api/status
+
+# N4: Token 在 URL 参数中 → 401（不接受 query param token）
+curl "http://localhost:8080/api/status?token=the-token"
+assert_401
+
+# N5: 云模式 token 未配置 → 拒绝启动或所有请求 401/500
+SKILLMGR_TOKEN="" cargo run -- serve --mode cloud &
+curl http://localhost:8080/api/status
+assert_not_200  # 不允许未认证访问
+
+# === 云模式操作阻止测试 ===
+
+# N6: PUT /api/settings → 403
+# N7: POST /api/sync → 403
+# N8: POST /api/adopt → 403
+# N9: GET /api/settings/discover-targets → 403 (machine-local)
+# N10: GET /api/project?root=/ → 403 (machine-local)
+
+# === /api/published 测试 ===
+
+# N11: Draft 包不出现在 /api/published 响应中
+# N12: /api/published 响应 body 大小 ≈ published_count × avg_pkg_size（不含 draft）
+# N13: /api/published 与 /api/packages 数量一致（当所有包都 published 时）
+
+# === Local 模式回归测试 ===
+
+# N14: local 模式 (app() 构造函数) 所有现有测试通过
+# N15: local 模式无 token header 请求正常返回 200
+```
+
+---
+
+### Ready-for-Agent 判定
+
+**当前状态：不可合并。** 缺失项：
+
+| 缺失项 | 影响 |
+|--------|------|
+| CLI `cloud pull` 命令 | 核心功能未实现 |
+| Pull Manifest 逻辑 | 核心功能未实现 |
+| Pull Report 类型 | 核心功能未实现 |
+| CLI `serve --mode cloud --token` | 云模式不可达 |
+| `/api/published` 服务端过滤 | 数据泄露 |
+| Token fail-open | 安全漏洞 |
+| 非恒定时间 token 比较 | 安全漏洞 |
+| 云模式测试覆盖 | 0 测试 |
+
+**P0 阻塞项：** P0-2 (fail-open)、P0-3 (CLI 无入口)、P0-4 (draft 泄露)、P0-5 (Cloud Pull 缺失)
+
+**P1 建议修：** P1-1 到 P1-6，特别是 P1-5 (测试覆盖) 和 P1-4 (WWW-Authenticate header)

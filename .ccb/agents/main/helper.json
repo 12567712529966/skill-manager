@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "record_type": "provider_helper_manifest",
+  "agent_name": "main",
+  "runtime_generation": 4,
+  "helper_kind": "codex_bridge",
+  "leader_pid": 63813,
+  "pgid": 63813,
+  "started_at": "2026-07-05T10:18:06.389500Z",
+  "owner_daemon_generation": 3,
+  "state": "running"
+}

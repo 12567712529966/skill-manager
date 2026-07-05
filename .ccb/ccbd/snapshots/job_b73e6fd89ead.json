@@ -1,0 +1,65 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_b73e6fd89ead",
+  "agent_name": "main",
+  "profile_family": "protocol_turn",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": false,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": null,
+    "last_reply_at": "2026-07-05T06:31:22.100629Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_b73e6fd89ead",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "protocol_event_stream",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 0,
+      "updated_at": "2026-07-05T06:31:22.100629Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "reply_delivery_sent",
+    "confidence": "observed",
+    "reply": "",
+    "anchor_seen": true,
+    "reply_started": false,
+    "reply_stable": true,
+    "provider_turn_ref": "job_b73e6fd89ead",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "protocol_event_stream",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 0,
+      "updated_at": "2026-07-05T06:31:22.100629Z"
+    },
+    "finished_at": "2026-07-05T06:31:22.100629Z",
+    "diagnostics": {
+      "reply_delivery": true,
+      "delivery_status": "sent",
+      "submission_mode": "active",
+      "provider": "codex"
+    }
+  },
+  "latest_reply_preview": "",
+  "updated_at": "2026-07-05T06:31:22.100629Z"
+}

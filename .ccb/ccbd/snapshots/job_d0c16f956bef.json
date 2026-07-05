@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_d0c16f956bef",
+  "agent_name": "reviewer1-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "b75a66ace2f7d6a6228ff49e68735a667b99ec40a0b55b91c4ab6cf76cad21ae",
+    "last_reply_at": "2026-07-05T10:52:53.937872Z",
+    "stable_since": null,
+    "provider_turn_ref": "job_d0c16f956bef",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T10:52:53.937872Z"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "assistant_end_turn",
+    "confidence": "observed",
+    "reply": "全部 5 项通过。以下是逐项证据。\n\n---\n\n## 最终复核：Server 安全面 — 全部 PASS\n\n### 1. Token None/empty → fail-closed 401\n\n**代码** `lib.rs:180-187`：\n```rust\nlet Some(expected) = token.as_ref().filter(|t| !t.is_empty()) else {\n    return (StatusCode::UNAUTHORIZED, [(WWW_AUTHENTICATE, \"Bearer\")],\n            Json(json!({ \"error\": \"unauthorized: server misconfigured — no token set in cloud mode\" })))\n        .into_response();\n};\n```\n`next.run(req).await` 已删除。空 token → 401。✅\n\n**测试** `cloud_unauthorized_empty_token_401` (L1806-1816)：用空字符串 token 构建 cloud app → `/api/mode` 返回 401。✅\n\n### 2. 仅 `/api/mode` 公开\n\n**代码** `lib.rs:191`：bypass 列表仅含 `\"/api/mode\"`。`/api/status` 已移除。✅\n\n**测试** `cloud_token_gates_all_api_endpoints` (L1830-1871)：\n- `public` 数组仅 `[\"/api/mode\"]` → 断言 200 ✅\n- `protected` 数组含 `/api/status` 及所有其他端点 → 断言 401 ✅\n\n### 3. `/api/project` cloud mode 403\n\n**代码** `lib.rs:557`：`project_handler` 开头 `if let Some(resp) = reject_in_cloud(&state) { return resp; }` ✅\n\n**测试** `cloud_project_returns_403` (L2008-2018)：带正确 token → `GET /api/project?root=/some/path` → 403。✅\n\n### 4. `/api/settings/discover-targets` cloud mode 403\n\n**代码** `lib.rs:607`：`settings_discover_targets_handler` 开头 `if let Some(resp) = reject_in_cloud(&state) { return resp; }` ✅\n\n**测试** `cloud_discover_targets_returns_403` (L1996-2006)：带正确 token → `GET /api/settings/discover-targets` → 403。✅\n\n### 5. 测试覆盖所有断言\n\n| 测试 | 行号 | 断言 |\n|---|---|---|\n| `cloud_unauthorized_no_token_401` | 1782 | 无 token → 401 |\n| `cloud_unauthorized_wrong_token_401` | 1794 | 错误 token → 401 |\n| `cloud_unauthorized_empty_token_401` | 1806 | 空字符串 token → 401 (fail-closed) |\n| `cloud_authorized_correct_token_200` | 1819 | 正确 token → 200 |\n| `cloud_token_gates_all_api_endpoints` | 1831 | public 仅 `/api/mode`=200；所有 protected 端点=401 |\n| `cloud_sync_returns_403` | 1940 | sync → 403 |\n| `cloud_adopt_returns_403` | 1962 | adopt → 403 |\n| `cloud_settings_put_returns_403` | 1974 | settings PUT → 403 |\n| `cloud_discover_targets_returns_403` | 1997 | discover-targets → 403 |\n| `cloud_project_returns_403` | 2009 | project → 403 |\n| `cloud_unauthorized_includes_www_authenticate_header` | 2021 | 401 响应含 `WWW-Authenticate: Bearer` |\n\n---\n\n### 最终判定\n\n```\nP0-1  Token fail-closed        PASS\nP1-1  仅 /api/mode 公开        PASS\nP1-2  /api/project 403         PASS\nP1-3  discover-targets 403     PASS\n覆盖   测试证据                 PASS (11 个安全测试)\n```\n\n**无 token 泄漏风险、无认证绕过。可以合入。**",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "job_d0c16f956bef",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": null,
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T10:52:53.937872Z"
+    },
+    "finished_at": "2026-07-05T10:52:53.937872Z",
+    "diagnostics": {}
+  },
+  "latest_reply_preview": "全部 5 项通过。以下是逐项证据。\n\n---\n\n## 最终复核：Server 安全面 — 全部 PASS\n\n### 1. Token None/empty → fail-closed 401\n\n**代码** `lib.rs:180-187`：\n```rust\nlet Some(expected) = token.as_ref().filter(|t| !t.is_empty()) else {\n    return (StatusCode::UNAUTHORIZED, [(W...",
+  "updated_at": "2026-07-05T10:52:53.937872Z"
+}

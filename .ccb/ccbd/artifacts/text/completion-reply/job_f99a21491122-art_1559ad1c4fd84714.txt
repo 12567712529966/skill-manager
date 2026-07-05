@@ -1,0 +1,182 @@
+Now I have the complete picture. Here is the final adversarial review.
+
+---
+
+## 最终对抗性复核：Cloud Authoritative Registry Pull
+
+### 1. discover-targets / project 是否 cloud 403
+
+**`/api/settings/discover-targets` — 未阻止，缺失 reject_in_cloud**
+
+`settings_discover_targets_handler` (L569-571) 无 `reject_in_cloud()` 调用。云模式下此端点返回本地文件系统扫描结果（Codex/Claude 路径探测），这属于 machine-local 操作。
+
+**`/api/project` — 未阻止，缺失 reject_in_cloud**
+
+`project_handler` (L519-539) 接受 `?root=` query 参数读取任意路径的项目配置文件。云模式下应返回 403。
+
+**失败判据：**
+```bash
+# 云模式 + 有效 token
+curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/settings/discover-targets
+# 期望 403，实际返回 200 + suggestions JSON
+
+curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:8080/api/project?root=/etc"
+# 期望 403，实际返回 200 + project report
+```
+
+**结论: 需加 `reject_in_cloud()` — P1**
+
+---
+
+### 2. `/api/*` token gate 覆盖
+
+**Gate 机制：** middleware 层在 cloud 模式下对整个 api Router 执行 `require_token` (L112-113)。所有 `/api/*` 路由均被覆盖。
+
+**测试覆盖（L1780-1811）：** `cloud_token_gates_all_api_endpoints` 测试覆盖 9 个 GET 端点。未测试 POST 端点（install、create、publish、mark-draft、rollback、sync、adopt），但它们在同一个 Router 下，middleware 层保证覆盖。
+
+**token 比较非恒定时间（L190）：** `if bearer != expected` — 未修复。建议至少加 `// TODO: use constant-time comparison` 注释。
+
+**token fail-open（L176-180）：** 当 token 为 `None` 或空字符串时，middleware 放行所有请求。未修复。
+
+**结论: Gate 覆盖完整但 token 安全问题仍在 — P0 (token fail-open), P2 (时序)**
+
+---
+
+### 3. Pull Manifest 删除白名单
+
+**两套实现：** `pull.rs` (同步，纯逻辑 + 完善测试) 和 `cloud_pull.rs` (异步，含 HTTP fetch + config 管理)。逻辑高度重复。
+
+**删除白名单机制（pull.rs L346-389）：**
+
+```
+old_manifest.entries 中的条目
+    → 若不在 new_ids (新 published set) 中
+        → 删除文件 (仅若文件存在且非 dry_run)
+        → 报告到 report.removed
+```
+
+**关键安全属性：**
+- 只删除 `old_manifest.entries` 中记录的条目 — manifest 即为白名单
+- 从未出现在 manifest 中的文件（unmanaged）完全不被触及
+- 删除后清理空目录（cloud_pull.rs L468-489），但使用 `remove_dir` 仅删空目录，不会删除包含其他文件的目录
+
+**测试覆盖：**
+- `pull_removes_managed_file_for_unpublished_package` (pull.rs L522-552)
+- `cloud_pull_removes_stale_file` (cloud_pull.rs L852-882)
+
+**结论: 白名单机制正确 — 通过**
+
+---
+
+### 4. dry-run 无副作用
+
+**cloudpull.rs (L359-502)：** 所有写操作受 `if !dry_run` 保护：
+- `write_export_file` (L415-416, L426-427) — 文件写入
+- `remove_file` (L457) — 文件删除
+- `remove_dir` (L469) — 空目录清理
+- `write_pull_manifest` (L492) — manifest 持久化
+
+**pull.rs (L203-401)：** 同样保护：
+- `std::fs::write` (L282, L319) — 文件写入
+- `remove_file` (L372) — 文件删除
+- `write_pull_manifest` (L392) — manifest 持久化
+
+**测试覆盖：**
+- cloud_pull.rs L718-743: 验证文件不写入、manifest 不创建
+- cloud_pull.rs L884-910: 验证 remove 不执行但 report 正确
+- pull.rs L625-684: 验证文件不创建、manifest 不写入、已有文件不被删除
+
+**结论: dry-run 零副作用 — 通过**
+
+---
+
+### 5. PullReport JSON 字段
+
+**cloud_pull.rs PullReport (L109-133)：**
+```json
+{
+  "added": [{"target", "package_id", "version", "path"}],
+  "updated": [...],
+  "removed": [...],
+  "unchanged": [...],
+  "skipped_conflict": [{"target", "package_id", "path", "reason"}],
+  "errors": [{"package_id"?, "message"}]
+}
+```
+**缺失 `dry_run: bool` 字段！** 自动化脚本无法从 JSON 本身判定这是 dry-run 还是实际执行。
+
+**pull.rs PullReport (L55-71)：**
+```json
+{
+  "added": [...],
+  "updated": [...],
+  "removed": [...],
+  "unchanged": [...],
+  "skipped_conflicts": [...],
+  "errors": [{"package_id", "target", "error"}],
+  "dry_run": true
+}
+```
+**有 `dry_run` 字段。** 同时有 `has_changes()`, `has_errors()`, `has_conflicts()` helper 方法。
+
+**问题：** 两套 PullReport 结构不一致。cloud_pull.rs 的版本被 `pub use cloud_pull::*` 导出到 core 的公共 API（被 CLI 使用）。而 pull.rs 的版本似乎未通过 `pub use` 导出。
+
+**结论: `dry_run` 字段缺失 + 两套重复类型 — P1**
+
+---
+
+### 6. CLI Token 泄露到 shell history
+
+**问题确认 — `--token` flag (main.rs L79)：**
+```rust
+Pull {
+    #[arg(long)]
+    token: Option<String>,  // ← 直接接受 CLI 参数！
+```
+
+用户执行 `skillmgr cloud pull --token "my-secret-token-123"` 时，token 写入 `.zsh_history`/`.bash_history`。
+
+**`config set-token` 同理 (L102-103)：**
+```rust
+SetToken {
+    token: String,  // ← shell history 泄露
+```
+
+**缓解措施：** L300-301 回退到 `SKILLMGR_TOKEN` 环境变量，但这只是次优选择。由于 CLI `--token` flag 优先级最高（L298），用户会被鼓励使用它。
+
+**对比：** `serve` 命令的 token 只能通过 `ServerConfig.token` 设置（无 CLI flag），这是正确的设计。
+
+**结论: 需至少文档化警告，建议移除 `--token` CLI flag，强制使用环境变量或 config 文件 — P1**
+
+---
+
+### 7. 额外发现
+
+| # | 发现 | 严重度 |
+|---|------|--------|
+| 7a | **`app_with_config` 中 if/else 分支重复代码** (L112-135) — cloud 和 local 的 fallback service 逻辑完全相同，可提取 | P2 |
+| 7b | **`Serve` 命令仍硬编码 Local 模式** (main.rs L167-168) — 调用 `server::serve()` 无 mode/token 配置。云模式服务器无法从 CLI 启动。需加 `--mode` 和 `--token` flags | **P0** |
+| 7c | **cloud_pull.rs 和 pull.rs 两套实现重复** — PullManifest、PullReport、hash_content、文件 I/O 逻辑均重复。cloud_pull.rs 的 `cloud_pull()` 调用 `fetch_published_packages()` + 内联的 pull 逻辑；pull.rs 的 `cloud_pull()` 接受预获取的 packages 切片 | P2 |
+| 7d | **`/api/published` 仍为客户端过滤** (L288-299) — `list_packages` 返回全量包后内存过滤 | P1 |
+| 7e | **cloud_pull.rs 中 fetch_published_packages 使用 `/api/packages` 而非 `/api/published`** (L317) — 获取全量包后客户端过滤，与 `/api/published` 的存在矛盾 | P1 |
+
+---
+
+### 最终 P0/P1 状态
+
+**P0 — 阻塞合并：**
+- **7b** — `Serve` 命令缺少 cloud mode flags，云模式服务器不可从 CLI 启动
+- **Token fail-open** (前次审查 P0-2) — 仍未修复
+
+**P1 — 建议 fast-follow issue：**
+- **1** — `discover-targets` 和 `project` 未加 `reject_in_cloud()`
+- **5** — PullReport 缺少 `dry_run` 字段，且两套类型重复
+- **6** — `--token` CLI flag 泄露到 shell history（至少需文档化）
+- **7d/7e** — `/api/published` 客户端过滤 + `fetch_published_packages` 使用错误端点
+
+**已通过：**
+- Token gate 覆盖所有 `/api/*` (middleware 层保证)
+- Pull Manifest 删除白名单正确
+- dry-run 零副作用（写操作全面保护）
+- 冲突检测（unmanaged file 不覆盖）正确
+- 测试覆盖充分（15+ pull 测试，10+ cloud auth 测试）

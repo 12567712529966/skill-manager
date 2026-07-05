@@ -1,0 +1,202 @@
+Now let me examine the issue dependencies and relationship map.
+
+---
+
+## 对抗性复核报告
+
+### 一、总体结构评估
+
+PRD 定义了 7 条验收标准，拆分为 4 个 issue（0001-0004），依赖链为：
+
+```
+0001 (Action Bar) ──┐
+                    ├──→ 0004 (Batch Polish)
+0002 (Table View) ──┤
+                    └──→ 0003 (Sticky Detail)
+```
+
+**关键路径**：0002 是 0003 和 0004 的共同前置，且涉及范围最广的 DOM 重构。
+
+---
+
+### 二、逐条验收标准对抗性审查
+
+#### 标准 1：首屏显示高频操作
+
+> "Opening the page shows Install, Search/Filter, Publish Selected, Sync, Adopt, and Export Targets access in the first viewport."
+
+**当前状态**：这些操作分布在页面下半部分的 `.tools` 四列网格中，不在首屏。Issue 0001 需要把它们全部提升到顶部。
+
+**必须通过的验收检查**：
+
+| # | 检查项 | 验证方式 |
+|---|--------|----------|
+| 1.1 | 1920×1080 视口下，页面加载后无需滚动即可看到全部 6 个入口 | 截图对比：首屏截图包含 Install、Search/Filter、Publish Selected、Sync、Adopt、Export Targets |
+| 1.2 | 1366×768（常见笔记本分辨率）视口下同样可见全部入口 | 同上，小视口截图 |
+| 1.3 | Install 入口仍可接受 path/Git URL 输入并触发安装 | 功能测试：输入合法路径，确认 API 调用发出 |
+| 1.4 | Search/Filter 入口可见且可用 | 输入关键词，确认列表过滤 |
+| 1.5 | Publish Selected 在无选中行时存在但不可用（disabled 或隐藏） | 空状态下不报错 |
+| 1.6 | Export Targets 的访问方式不再是占满首屏的大卡片 | 当前实现是表单卡片，需改为折叠面板/抽屉/弹窗等形式 |
+
+**假阳性风险**：
+- **风险 A**：测试只用 2560×1440 或 4K 显示器 → 所有内容自然都在首屏，低分辨率下仍然需要滚动。必须用 1366×768 作为最低验收分辨率。
+- **风险 B**：把按钮「放在顶部」但用 `position: fixed` 粘在视口顶部 → 这吃掉了一部分可用视口高度，与「表格 15 行」目标冲突。首屏高度是有限资源，Action Bar 和 15 行表格必须共存。
+
+---
+
+#### 标准 2：表格 15 行
+
+> "The default package surface shows at least 15 skills in one desktop viewport."
+
+**当前状态**：`.packageRow` 是按钮式卡片，每行约 54px（38px min-height + 8px gap + 1px border），15 行需要 ~810px。在 1080px 高的视口中减去 topbar、metrics、filters 等，可能刚好够，但不是「密集表格」。
+
+**必须通过的验收检查**：
+
+| # | 检查项 | 验证方式 |
+|---|--------|----------|
+| 2.1 | 1920×1080 视口下，表格式列表可见 ≥15 行 | 截图计数（以 50 个 package 的 registry 测试） |
+| 2.2 | 1366×768 视口下，表格式列表可见 ≥15 行 | 截图计数。这是**最容易失败的检查**——768px 减去 topbar(~60px) + action bar(~50px) + filter(~40px) + table header(~36px) ≈ 剩余 ~582px，每行需要 ≤38.8px |
+| 2.3 | 每行显示：package name/id、中文摘要、status、category/source、version | 逐列检查 |
+| 2.4 | 客户端 filter 仍可用：按 status/category/tag/name 过滤后表格正确更新 | 功能测试 |
+| 2.5 | 行选中（checkbox）仍可用 | 点击 checkbox 选中/取消 |
+| 2.6 | 点击行仍可更新激活的 package（detail pane 联动） | 点击行，detail 更新 |
+
+**假阳性风险**：
+- **风险 C**：「15 行」未定义行高。如果把字体缩到 10px、行高压缩到 24px，确实可以塞 15 行，但完全不可读。必须增加可读性约束：最小字号 ≥13px，行高 ≥32px。
+- **风险 D**：issue 0002 AC 写的是「A desktop viewport can show **at least 15 package rows** without page-level scrolling through oversized cards」——关键词是「without page-level scrolling」。但如果 Action Bar 使用了 `position: sticky/fixed`，剩余的滚动区域可能只能显示 12-13 行而看起来「没有页面级滚动」。需要测量的是**首屏可见行数**，而非「无滚动」的感觉。
+- **风险 E**：1366×768 下需要行高 ≤38px 才能放下 15 行 + 其他 UI。这要求 `.packageRow` 从当前的 ~54px 压缩约 30%。如果 default 字体 15px，最小化行内 padding 后 ~36px 是可行的，但需要在测试数据上实际验证。
+
+---
+
+#### 标准 3：中文摘要
+
+> "Each row shows name, Chinese plain-language summary, status, category/source, and version."
+
+**当前状态**：完全不存在。`Package` 类型没有 summary 字段，也没有生成函数。
+
+这是**整个 PRD 中定义最模糊的标准**。PRD 说「Plain-Language Skill Summary is generated for display only」「should not require a database field, migration, or API change」「generated in the Web Frontend from existing package fields」。但没有指定：
+- 从哪些字段生成？
+- 生成算法是什么？
+- 摘要的语言/长度/格式要求？
+
+**必须通过的验收检查**：
+
+| # | 检查项 | 验证方式 |
+|---|--------|----------|
+| 3.1 | 每个 package row 显示一段中文文本（非 package.description 的英文直译） | 检查至少 3 个不同类型的 package 的摘要，确认是中文且非 description 原样输出 |
+| 3.2 | 摘要内容与 package 的实际用途相关 | 人工判断：一个名为 `video-insight` 的 package 的摘要不应是「video insight 是一个技能」 |
+| 3.3 | 摘要生成仅使用前端已有数据，不触发额外 API 调用 | Network 面板验证：选中 package 时无额外请求 |
+| 3.4 | 中文摘要在 detail pane 中也显示 | 见标准 4 |
+| 3.5 | 空 description + 无 frontmatter 的 package 也能生成有意义的摘要 | 边界测试 |
+
+**假阳性风险（这是高风险区）**：
+- **风险 F（最大风险）**：最简单的实现是模板字符串 `` `${pkg.name} 是一个 ${pkg.category} 类型的技能，当前状态为 ${pkg.status}` ``。这满足「中文」「从前端字段生成」的形式要求，但完全不提供任何信息增量——用户看 name/id/status 列已经知道了这些信息。这构成了**验收欺诈**：形式满足但价值为零。必须在 AC 中要求摘要包含 package 的**行为描述或用途说明**，不能仅复述已有列的信息。
+- **风险 G**：description 字段可能是英文的（大多数 codex 技能的描述是英文），直接展示英文 description 并声称「这是摘要」不符合「中文」要求。但翻译又需要后端支持。目前的约束（不增加 API/迁移）意味着前端必须在已有的英文字段上做中文生成，这在技术上只能做到结构性模板，做不到语义翻译。这是一个**设计矛盾**，需要在实现前解决。
+- **风险 H**：content 字段（SKILL.md 原始内容）中可能包含中文内容。如果实现解析 content 来提取中文描述，这属于「从已有字段生成」，但解析 markdown/YAML 的可靠性因格式而异，容易出现空摘要或乱码。
+
+---
+
+#### 标准 4：Sticky Detail Pane
+
+> "Selecting any skill shows summary, metadata, and Publish action without requiring the user to scroll the page back to the top."
+
+**当前状态**：detail pane 是 `.layout` 网格的右列，随页面一起滚动。选中底部 package 后需要滚回顶部才能看到详情。
+
+**必须通过的验收检查**：
+
+| # | 检查项 | 验证方式 |
+|---|--------|----------|
+| 4.1 | 在 50-package 列表中选中第 48 个 package，detail pane 的 header（含 summary、status、Publish 按钮）在视口内可见 | 截图验证：选中底部行后，detail 头部在屏幕可见区域 |
+| 4.2 | Detail pane 使用 sticky 定位，滚动 package 列表时 detail 保持在视口内 | 滚动列表，detail 不动 |
+| 4.3 | Detail pane header 始终显示 summary + metadata + Publish action | 功能验证 |
+| 4.4 | Raw content（`<pre>` 或等效元素）在 detail pane 内部滚动，不撑开整个页面 | 加载一个 content 超过 100 行的 package，确认 detail pane 有独立滚动条 |
+| 4.5 | Published Versions 列表在 detail pane 内可见 | 功能验证 |
+
+**假阳性风险**：
+- **风险 I**：「sticky」用 `position: sticky; top: 0` 实现，但如果 detail pane 本身高度超过视口（例如 content 展开了），sticky 元素会随容器一起滚出视口。Issue 0003 AC 写到「Raw SKILL.md content scrolls inside the detail pane」——这是正确方案（detail pane 自身有 `overflow: auto` + `max-height: calc(100vh - <offset>)`），但容易实现成整个 detail 都 sticky 而内部不限制高度。
+- **风险 J**：选中底部 package 后「detail 在视口内」——当前的侧边栏布局中，list 和 detail 是并列的两列。如果 detail 是 sticky 的，它始终在视口内，与选中哪个 package 无关。但问题在于**用户需要看到选中行和 detail 的关联**——如果选中第 48 行后 list 自动滚回到顶部（为了对齐），这就违背了用户意图。验收标准应验证：选中底部行后，选中行仍然可见（list 不自动跳动），且 detail 同步显示对应内容。
+- **风险 K**：`npm run build` 通过不代表 sticky 行为正确。这必须在浏览器中实际测试——尤其是 Safari 对 `position: sticky` 在 flex/grid 子元素中的行为与 Chrome 有差异。
+
+---
+
+#### 标准 5：Raw Content 独立滚动
+
+> "Raw SKILL.md content scrolls independently inside the detail area."
+
+**当前状态**：content 在 `<pre>` 中，`max-height: 360px; overflow: auto`。这已经做到了独立滚动，但 360px 限制太死。
+
+**必须通过的验收检查**：
+
+| # | 检查项 | 验证方式 |
+|---|--------|----------|
+| 5.1 | Detail pane 内的 raw content 区域有独立滚动条 | 长 content 下确认滚动条出现在 content 区域而非页面级 |
+| 5.2 | Raw content 区域的高度随 detail pane 可用空间自适应，非固定像素值 | 不同视口高度下 content 区域高度不同 |
+| 5.3 | 长 content 不产生大面积空白（PRD 提到「long raw content does not create a large blank area in the main layout」） | 短 content 的 package 选中时，detail pane 不因固定高度的 content 区域而出现大片空白 |
+
+**假阳性风险**：
+- **风险 L**：如果 detail pane 使用 `height: 100vh` + `overflow: auto` 但 content 区域使用 `flex: 1` + `overflow: auto`，在短 content 时 content 区域自然缩小——这是正确的。但如果实现成给 content 一个固定的 `height: 400px` + `overflow: auto`，短 content 下面会留 200px 空白，违背 AC。需要验证**短 content 的场景**。
+
+---
+
+#### 标准 6：Batch 操作
+
+> Issue 0004 的验收标准集中在选中计数、批量发布/取消发布、刷新状态、清除选择、部分失败处理。
+
+**当前状态**：batch publish/mark-draft 逻辑已存在且基本满足 0004 的大部分 AC（选中计数、清除选择、部分失败提示）。主要变化是 UI 位置——需要移到 Action Bar。
+
+**必须通过的验收检查**：
+
+| # | 检查项 | 验证方式 |
+|---|--------|----------|
+| 6.1 | 选中 ≥1 行后，选中计数可见且位置在 Action Bar 或表格附近 | 截图：选中 3 行，「3 selected」可见 |
+| 6.2 | Publish Selected 和 Mark Draft Selected 可用 | 功能测试 |
+| 6.3 | 批量操作完成后表格中 package status 自动刷新 | 选中 draft → Publish → 行状态变为 published |
+| 6.4 | 操作完成后选中自动清除 | selectedIds.size === 0 |
+| 6.5 | 部分失败时显示哪些 ID 失败，成功的不受影响 | Mock 一个失败的 API 调用，确认成功的不回滚 |
+
+**假阳性风险**：
+- **风险 M**：当前 `batchPublish` 用 `for...of` 循环串行调用 API，50 个 package 意味着 50 次 HTTP 请求。用户体验差但 AC 没提性能。如果加上 `Promise.allSettled` 并行化会更实用但也更复杂。
+- **风险 N**：issue 0004 AC 说「Partial failures show which package ids failed without hiding successful changes」。当前实现确实显示了 `3 published, 2 errors: a: ..., b: ...`。但如果有人改为 `Promise.all` 并在第一个失败时 abort，就会违背此 AC。**这也是重构中的回归风险点**。
+
+---
+
+### 三、Issue 间交叉依赖的假阳性风险
+
+| 风险 | 描述 |
+|------|------|
+| **交叉风险 1** | 0002 实现表格时如果重写了行组件但没有保留 `toggleSelect` 的 checkbox 逻辑，0004 的批量操作直接不可用。 |
+| **交叉风险 2** | 0003 的 sticky detail 依赖于 0002 的 table 发出选中事件。如果 0002 改了选中事件的数据结构，0003 的 detail 显示会静默失败（不报错但 detail 为空）。 |
+| **交叉风险 3** | 0001 把 Publish Selected 移到顶部后，如果 0004 改了批量 API 调用方式但 0001 的按钮绑定的是旧函数，编译通过但点击无效果。 |
+| **交叉风险 4** | 搜索/filter 移到 Action Bar 后（0001），如果 filter 状态与表格（0002）之间的数据流断裂，filter chip 点击后表格不会更新。 |
+
+---
+
+### 四、缺失的验收标准
+
+以下场景在 PRD 和 4 个 issue 中都未被覆盖，但容易出现 bug：
+
+1. **空状态**：registry 中没有 package 时，表格区域显示什么？Action Bar 中 Publish Selected 如何处理？
+2. **加载状态**：`refresh()` 调用期间（`busy=true`），UI 是否显示 loading 指示器？当前实现只是 disabled 按钮。
+3. **无 package 被选中时 detail pane 的状态**：当前显示「Select a package to inspect it.」，需保持。
+4. **表格排序**：当前按 `name, id` 排序（后端行为），但表格应支持点击列头排序吗？PRD 说「client-side filtering」，但没有提排序。
+5. **Filter 和 Search 的关系**：当前 Search 是独立的后端搜索（`/api/search`），Filter 是前端过滤。0001 把「Search/Filter」放在一起，但两者行为完全不同。它们的 UI 如何区分？
+
+---
+
+### 五、总结
+
+| 标准 | 可验证性 | 假阳性风险等级 |
+|------|----------|----------------|
+| 首屏高频操作 | 高（有明确元素列表） | 中（分辨率依赖） |
+| 表格 15 行 | 高（可计数） | **高**（分辨率+行高未约束） |
+| 中文摘要 | **低**（生成算法未定义） | **极高**（可形式满足而无信息增量） |
+| Sticky detail | 中（需浏览器实测） | 高（Safari 兼容性+高度溢出） |
+| Raw content 滚动 | 高（直观可测） | 低 |
+| 批量操作 | 高（逻辑明确） | 中（性能+回归风险） |
+| 窄屏适配 | 低（断点未定义） | 中（主观性判断） |
+
+**最高优先级需要解决的设计矛盾**：中文摘要的定义。当前约束（纯前端、无 API 变更、无 LLM）与质量标准（有意义的中文摘要）之间存在张力。建议在实现开始前明确摘要生成规则，例如：
+
+> 「摘要由三部分拼接：1) 一个中文动词短语描述技能作用（从 category/tags 推断）；2) 技能适用的 agent 客户端（从 compatibility 推断）；3) 当前生命周期状态。示例：『视频内容分析处理，兼容 Codex，草稿状态』」
+
+否则「中文摘要」这个标准将无法被有意义地验证。

@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_4d82c8dc4501",
+  "agent_name": "worker4-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "c0449327405b48781951247bfd49bd3263fe9cc286d849f00c904695ec8780f8",
+    "last_reply_at": "2026-07-05T04:13:05.608295+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "72d59929-e619-4081-b43f-ea7ae96ed17f",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker4-coder/provider-runtime/claude/completion/events/job_4d82c8dc4501.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:13:05.608295+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_4d82c8dc4501 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_4d82c8dc4501-art_600397aee2424dc0.txt\nBytes: 6081\nSHA256: 3cd7d3ce4343c93501ad6957906f29502c7d0693f0bac010777f5a766ba398c0\n\nPreview:\n## 0004 防回归审查基线\n\n以下为当前 `web/src/main.tsx` 中 batch selection 相关所有代码的精确现状，作为实现 0001/0002 后的对比基线。\n\n---\n\n### 状态声明\n\n| 状态 | 行号 | 声明 |\n|------|------|------|\n| `busy` | L116 | `useState(false)` |\n| `notice` | L117 | `useState<Notice \\| null>(null)` |\n| `selectedIds` | L124 | `useState<Set<string>>(new Set())` |\n| `selectedId` | L110 | `useState(\"\")` — 单项详情选中，**不同于** batch 选中 |\n\n两个选中状态独立：`selectedId` 驱动右侧 Detail Panel，`selectedIds` 驱动 batch 操作。互不干扰。\n\n---\n\n### 核心函数基线\n\n#### `toggleSelect` (L285–295)\n\n```\nfunction toggleSelect(id: string) {\n  setSelectedIds((prev) => {\n    const next = new Set(prev);\n    if (next.has(id)) next.delete(id);\n    else next.add(id);\n    return next;\n  });\n}\n```\n\n**合约**:\n- 不可变更新，通过 `setSelectedIds` 回调\n- 同一 id 两次调用 = 选中 → 取消 → 选中（toggle 语义）\n- 不触发任何 API 调用\n- 不依赖 `busy` 状态（操作进行中也可切换选中，因为 batch 函数在入口处对 ids 做了快照）\n\n#### `batchPublish` (L231–256)\n\n```\nasync function batchPublish() {\n  if (selectedIds.size === 0) return;      // 空选择守卫\n  setBusy(true);                            // 锁定 UI\n  setNotice(null);                          // 清除旧通知\n  const ids = [...selectedIds];             // 快照选中集合\n  let ok = 0;\n  const errors: string[] = [];\n  for (const id of ids) {\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "72d59929-e619-4081-b43f-ea7ae96ed17f",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker4-coder/provider-runtime/claude/completion/events/job_4d82c8dc4501.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:13:05.608295+00:00"
+    },
+    "finished_at": "2026-07-05T04:13:05.608295+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_600397aee2424dc0",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_4d82c8dc4501-art_600397aee2424dc0.txt",
+        "bytes": 6081,
+        "sha256": "3cd7d3ce4343c93501ad6957906f29502c7d0693f0bac010777f5a766ba398c0",
+        "encoding": "utf-8",
+        "preview": "## 0004 防回归审查基线\n\n以下为当前 `web/src/main.tsx` 中 batch selection 相关所有代码的精确现状，作为实现 0001/0002 后的对比基线。\n\n---\n\n### 状态声明\n\n| 状态 | 行号 | 声明 |\n|------|------|------|\n| `busy` | L116 | `useState(false)` |\n| `notice` | L117 | `useState<Notice \\| null>(null)` |\n| `selectedIds` | L124 | `useState<Set<string>>(new Set())` |\n| `selectedId` | L110 | `useState(\"\")` — 单项详情选中，**不同于** batch 选中 |\n\n两个选中状态独立：`selectedId` 驱动右侧 Detail Panel，`selectedIds` 驱动 batch 操作。互不干扰。\n\n---\n\n### 核心函数基线\n\n#### `toggleSelect` (L285–295)\n\n```\nfunction toggleSelect(id: string) {\n  setSelectedIds((prev) => {\n    const next = new Set(prev);\n    if (next.has(id)) next.delete(id);\n    else next.add(id);\n    return next;\n  });\n}\n```\n\n**合约**:\n- 不可变更新，通过 `setSelectedIds` 回调\n- 同一 id 两次调用 = 选中 → 取消 → 选中（toggle 语义）\n- 不触发任何 API 调用\n- 不依赖 `busy` 状态（操作进行中也可切换选中，因为 batch 函数在入口处对 ids 做了快照）\n\n#### `batchPublish` (L231–256)\n\n```\nasync function batchPublish() {\n  if (selectedIds.size === 0) return;      // 空选择守卫\n  setBusy(true);                            // 锁定 UI\n  setNotice(null);                          // 清除旧通知\n  const ids = [...selectedIds];             // 快照选中集合\n  let ok = 0;\n  const errors: string[] = [];\n  for (const id of ids) {\n...[truncated]",
+        "created_at": "2026-07-05T04:13:05.608295+00:00",
+        "expires_at": "2026-07-06T04:13:05.608295Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_4d82c8dc4501 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_4d82c8dc4501-art_600397aee2424dc0.txt\nByte...",
+  "updated_at": "2026-07-05T04:13:05.608295+00:00"
+}

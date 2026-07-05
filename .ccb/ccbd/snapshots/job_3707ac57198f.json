@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_3707ac57198f",
+  "agent_name": "reviewer2-archi",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "6caff3726c70065a041cc170c662e0d57c955654fb20d8b17d2618aa7f7b51a7",
+    "last_reply_at": "2026-07-05T02:43:36.305235+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_3707ac57198f.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 5,
+      "updated_at": "2026-07-05T02:43:36.305235+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_3707ac57198f is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_3707ac57198f-art_cc86c1f56b4f4373.txt\nBytes: 10454\nSHA256: b4386a5e1320dc1ba5e0cafca22cb751a73b712c8267d5d78ac07ba4e80576a7\n\nPreview:\nNow I have a complete picture. Here is the adversarial review.\n\n---\n\n## 数据一致性风险审查：用户级技能导入 skill-manager draft 流程\n\n### A. 源技能覆盖/污染\n\n| # | 检查项 | 判定 | 失败判据 |\n|---|--------|------|----------|\n| A1 | `install` 是否修改源文件 | **通过** — 只读源目录，复制到快照目录；git clone 用完即删 | 源文件内容或 mtime 发生变化 |\n| A2 | `adopt` 是否修改源文件 | **通过** — 只读 `SKILL.md`，不写回 | 源 `SKILL.md` 被修改 |\n| A3 | `import_skills_dir` 兼容路径是否修改源文件 | **通过** — 只读 `skills/*/SKILL.md` | 源文件变化 |\n| A4 | `sync` 导出是否会覆盖源目录（当 target = source 时） | **风险** — 如果用户把 export target 配置成技能源目录，sync 会直接写入 `SKILL.md`，覆盖原始内容 | target 路径下的文件被非预期修改；content hash 变化 |\n| A5 | `sync` 未管理文件保护 | **通过** — 检测 unmanaged file 时拒绝覆盖，报告 Conflict | 已存在但不在 manifest 中的文件被覆盖 |\n\n### B. 重复导入\n\n| # | 检查项 | 判定 | 失败判据 |\n|---|--------|------|----------|\n| B1 | 同一 ID 重复 `create_package` | **部分通过** — SELECT-then-INSERT 无事务保护，存在 TOCTOU 窗口（两个并发请求可能同时通过 SELECT 检查） | 同一 ID 在 `packages` 表中出现两行（目前受 `id PRIMARY KEY` 约束保护，第二个 INSERT 会报 UNIQUE constraint failed，不会被静默吞掉） |\n| B2 | `install_package` 快照目录竞争 | **风险** — 快照写入 (L148) 与 `create_package` (L150) 之间无原子性。若进程在中间崩溃：快照目录存在但 DB 无记录（孤儿快照）。再次 install 同一源：快照路径检查 (L145) 阻止重试，返回 `DuplicateId`，即使 DB 中并无此 ID | `packages/<id>/<version>/` 存在但 `SELECT * FROM pac\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "dae8ce2c-ef99-4ced-88b5-d512b03fe3eb",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/reviewer2-archi/provider-runtime/claude/completion/events/job_3707ac57198f.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 5,
+      "updated_at": "2026-07-05T02:43:36.305235+00:00"
+    },
+    "finished_at": "2026-07-05T02:43:36.305235+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_cc86c1f56b4f4373",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_3707ac57198f-art_cc86c1f56b4f4373.txt",
+        "bytes": 10454,
+        "sha256": "b4386a5e1320dc1ba5e0cafca22cb751a73b712c8267d5d78ac07ba4e80576a7",
+        "encoding": "utf-8",
+        "preview": "Now I have a complete picture. Here is the adversarial review.\n\n---\n\n## 数据一致性风险审查：用户级技能导入 skill-manager draft 流程\n\n### A. 源技能覆盖/污染\n\n| # | 检查项 | 判定 | 失败判据 |\n|---|--------|------|----------|\n| A1 | `install` 是否修改源文件 | **通过** — 只读源目录，复制到快照目录；git clone 用完即删 | 源文件内容或 mtime 发生变化 |\n| A2 | `adopt` 是否修改源文件 | **通过** — 只读 `SKILL.md`，不写回 | 源 `SKILL.md` 被修改 |\n| A3 | `import_skills_dir` 兼容路径是否修改源文件 | **通过** — 只读 `skills/*/SKILL.md` | 源文件变化 |\n| A4 | `sync` 导出是否会覆盖源目录（当 target = source 时） | **风险** — 如果用户把 export target 配置成技能源目录，sync 会直接写入 `SKILL.md`，覆盖原始内容 | target 路径下的文件被非预期修改；content hash 变化 |\n| A5 | `sync` 未管理文件保护 | **通过** — 检测 unmanaged file 时拒绝覆盖，报告 Conflict | 已存在但不在 manifest 中的文件被覆盖 |\n\n### B. 重复导入\n\n| # | 检查项 | 判定 | 失败判据 |\n|---|--------|------|----------|\n| B1 | 同一 ID 重复 `create_package` | **部分通过** — SELECT-then-INSERT 无事务保护，存在 TOCTOU 窗口（两个并发请求可能同时通过 SELECT 检查） | 同一 ID 在 `packages` 表中出现两行（目前受 `id PRIMARY KEY` 约束保护，第二个 INSERT 会报 UNIQUE constraint failed，不会被静默吞掉） |\n| B2 | `install_package` 快照目录竞争 | **风险** — 快照写入 (L148) 与 `create_package` (L150) 之间无原子性。若进程在中间崩溃：快照目录存在但 DB 无记录（孤儿快照）。再次 install 同一源：快照路径检查 (L145) 阻止重试，返回 `DuplicateId`，即使 DB 中并无此 ID | `packages/<id>/<version>/` 存在但 `SELECT * FROM pac\n...[truncated]",
+        "created_at": "2026-07-05T02:43:36.305235+00:00",
+        "expires_at": "2026-07-06T02:43:36.305235Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_3707ac57198f is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_3707ac57198f-art_cc86c1f56b4f4373.txt\nByte...",
+  "updated_at": "2026-07-05T02:43:36.305235+00:00"
+}

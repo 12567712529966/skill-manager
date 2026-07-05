@@ -1,0 +1,14 @@
+{
+  "provider": "codex",
+  "agent_name": "main",
+  "mode": "inherit",
+  "profile_root": null,
+  "runtime_home": "/Users/liangmingyang/project/skill-manager/.ccb/agents/main/provider-state/codex/home",
+  "env": {},
+  "inherit_api": true,
+  "inherit_auth": true,
+  "inherit_config": true,
+  "inherit_skills": true,
+  "inherit_commands": true,
+  "inherit_memory": true
+}

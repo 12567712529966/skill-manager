@@ -1,0 +1,17 @@
+{
+  "schema_version": 2,
+  "record_type": "ccbd_lease",
+  "api_version": 2,
+  "project_id": "e3c5147c935f61408c88eb562940cb48543bdd0d0105da4d6a07999b5e6cf278",
+  "ccbd_pid": 63283,
+  "socket_path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/ccbd.sock",
+  "owner_uid": 501,
+  "boot_id": "liangmingyangdeMacBook-Pro.local",
+  "started_at": "2026-07-05T10:18:03.423480Z",
+  "last_heartbeat_at": "2026-07-05T15:53:48.209533Z",
+  "mount_state": "mounted",
+  "generation": 3,
+  "config_signature": "9a0316ceebb1cad6809f8e8c1173267103ed6559e53cae8b5447e4b63a0f0f7a",
+  "keeper_pid": 63264,
+  "daemon_instance_id": "706292bc10bb420690e4dcfae858aa9d"
+}

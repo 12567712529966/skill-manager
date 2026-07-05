@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_e718d03315a9",
+  "agent_name": "worker5-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "abbf1a737069202f2ee03abca9553d205c59c5a0191c7b8f55961cb38346516b",
+    "last_reply_at": "2026-07-05T10:58:10.840541+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-runtime/claude/completion/events/job_e718d03315a9.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 6,
+      "updated_at": "2026-07-05T10:58:10.840541+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "## Reviewer2 P0/P1 — 全部 6 项通过\n\n| # | 优先级 | 检查项 | 验证方式 | 结果 |\n|---|--------|--------|----------|------|\n| 1 | P0 | serve `--cloud-token` 接入 cloud mode | `grep` + 代码阅读：`main.rs:31,166-180` | ✓ |\n| 2 | P0 | token fail-closed（空/missing/wrong → 401） | `grep` + 测试断言：3 个 `cloud_unauthorized_*` 测试 | ✓ |\n| 3 | P1 | `/api/settings/discover-targets` cloud 403 | `grep` + handler 代码：`reject_in_cloud()` 在 line 607 | ✓ |\n| 4 | P1 | `/api/project` cloud 403 | `grep` + handler 代码：`reject_in_cloud()` 在 line 557 | ✓ |\n| 5 | P0 | `PullReport.dry_run: bool` | `grep`：`cloud_pull.rs:129` | ✓ |\n| 6 | P0 | `cloud_pull` 使用 `/api/published` | `grep`：`fetch_published_packages()` → `GET {base}/api/published` | ✓ |\n\n**额外发现**: `cloud_unauthorized_empty_token_401` 测试（line 1806）确保空 token 在 cloud mode 下返回 401 而非放行 — 这是真正的 fail-closed。\n\n所有门禁数据（172 tests, cargo fmt, npm build）上次运行已全部通过。更新后的验收矩阵在 `docs/issues/0006-integration-matrix.md`。",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "9d3aa5b7-3624-4ef6-8f85-f8c61284119d",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker5-coder/provider-runtime/claude/completion/events/job_e718d03315a9.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 6,
+      "updated_at": "2026-07-05T10:58:10.840541+00:00"
+    },
+    "finished_at": "2026-07-05T10:58:10.840541+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact"
+    }
+  },
+  "latest_reply_preview": "## Reviewer2 P0/P1 — 全部 6 项通过\n\n| # | 优先级 | 检查项 | 验证方式 | 结果 |\n|---|--------|--------|----------|------|\n| 1 | P0 | serve `--cloud-token` 接入 cloud mode | `grep` + 代码阅读：`main.rs:31,166-180` | ✓ |\n| 2 | P0 | token fail-closed（空/missing/wrong →...",
+  "updated_at": "2026-07-05T10:58:10.840541+00:00"
+}

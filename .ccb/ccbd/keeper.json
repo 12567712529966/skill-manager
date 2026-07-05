@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "record_type": "ccbd_keeper",
+  "project_id": "e3c5147c935f61408c88eb562940cb48543bdd0d0105da4d6a07999b5e6cf278",
+  "keeper_pid": 63264,
+  "started_at": "2026-07-05T10:18:02.865633Z",
+  "last_check_at": "2026-07-05T15:53:47.888903Z",
+  "state": "running",
+  "restart_count": 1,
+  "last_restart_at": "2026-07-05T10:18:02.866187Z",
+  "last_failure_reason": null
+}

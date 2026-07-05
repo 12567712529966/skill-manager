@@ -1,0 +1,157 @@
+以下是仅基于设计文档（issue、PRD、ADR 0006、CONTEXT）的风险模型审查——在实际代码 diff 之前。
+
+---
+
+## 风险模型审查：Cloud Authoritative Registry Pull
+
+### 1. Single-Token Cloud Authentication — 最小可接受实现与漏测点
+
+| # | 风险 | 严重度 | 原理与漏测点 |
+|---|------|--------|-------------|
+| A1 | **Token 对比非恒定时间** | P0 | 若用 `token == expected` 字符串比较，易受时序攻击。即使单 token 模式，也应使用恒定时间比较。**漏测：** 几乎不会有人为此时序旁路写测试。 |
+| A2 | **Token 出现在日志/错误消息中** | P0 | 若 token 通过 header/query param 传入，错误路径（400/401/500）可能将请求内容写入日志。**漏测：** 需要审查所有 `log::error!`/`eprintln!` 路径是否包含原始请求数据。 |
+| A3 | **云模式检测可被绕过** | P0 | 若通过 `--cloud` flag 或环境变量 `SKILLMGR_MODE=cloud` 切换模式，攻击者若获得 shell 访问可重启为 local 模式绕过 auth。部署文档必须说明 systemd unit 硬编码 cloud 模式。**漏测：** 很少测试"未设置 flag 时默认为 cloud"的反向场景。 |
+| A4 | **Token 仅通过 Bearer header 传入时的传输安全** | P1 | 设计说 token 通过环境变量或 machine-local config 传入。若 CLI 通过 HTTP（非 HTTPS）发送 token，可被中间人截获。需确认 cloud 模式是否强制 TLS 或至少打印警告。**漏测：** 集成测试通常用 localhost，不会触发此路径。 |
+| A5 | **Token 作为 CLI 参数泄露到 shell history** | P1 | 若 `skillmgr cloud pull --token <value>` 被支持，token 写入 `.bash_history`/`.zsh_history`。应仅支持 `--token` 从环境变量 `SKILLMGR_TOKEN` 或配置文件读取。**漏测：** 需检查 CLI arg parser 是否定义了 `--token` 参数。 |
+| A6 | **无认证失败限速** | P2 | 无暴力破解防护。单 token 模式下影响有限，但若未来扩展多 token，此为技术债务。 |
+
+### 2. `/api/*` 云模式全 Gate — 逐端点风险
+
+| # | 端点 | 云模式风险 | 严重度 |
+|---|------|-----------|--------|
+| B1 | `GET /api/status` | 泄露 `data_dir` 路径、包数量、manifest 信息 → 信息收集 | P1 |
+| B2 | `GET /api/settings` | 泄露 export target 路径（若云 registry 配置了 target）| P1 |
+| B3 | `PUT /api/settings` | **若未 gate → 可修改云端 export targets，指向任意路径** | **P0** |
+| B4 | `GET /api/settings/discover-targets` | 泄露云服务器文件系统路径 | P1 |
+| B5 | `GET /api/packages` | 列出所有包（含 draft），信息泄露 | P1 |
+| B6 | `GET /api/packages/:id` | 单个包完整内容（含 content），信息泄露 | P1 |
+| B7 | `GET /api/packages/:id/versions` | 版本历史，信息泄露 | P2 |
+| B8 | `GET /api/search?q=` | 搜索已发布包，信息泄露 | P2 |
+| B9 | `POST /api/install` | **若未 gate → 可在服务器执行 `git clone` + 文件系统写入** | **P0** |
+| B10 | `POST /api/packages` | **若未 gate → 可直接创建包** | **P0** |
+| B11 | `POST /api/packages/:id/publish` | 修改包状态 | P0 |
+| B12 | `POST /api/packages/:id/mark-draft` | 修改包状态 | P0 |
+| B13 | `POST /api/packages/:id/rollback` | 修改包内容 | P0 |
+| B14 | `POST /api/sync` | 在云模式下应为 no-op 或禁用 | P1 |
+| B15 | `POST /api/adopt` | 在云模式下不可用（access 服务器文件系统） | P0 |
+| B16 | `GET /api/project` | 云 registry 无项目上下文 | P2 |
+| B17 | `GET /` (静态 Web UI) | 设计说明由 reverse proxy 保护即可。但需确保 `/` 不能绕过 `/api/*` auth 直接调用 API | P1 |
+
+**关键漏测点：** 新增 auth middleware 后，必须对全部 14 个 `/api/*` 路由做 401 测试。常见遗漏：通过 `POST /api/install` 或 `PUT /api/settings` 写操作的 gate。
+
+**B17 专项风险：** 若 auth middleware 仅在路由层注册，静态文件 serve 可能绕过 middleware。需确认 middleware 层级（Router 级 vs 单个 route 级）。
+
+### 3. Cloud Pull 数据隔离 — Pull Manifest 与云数据边界
+
+| # | 风险 | 严重度 | 失败判据 |
+|---|------|--------|----------|
+| C1 | **Pull Manifest 写入云 data-dir 而非本地目录** | P0 | 若 `pull_manifest_path()` 复用了现有 `manifest_path(data_dir)` 逻辑（后者写 `exports/sync-manifest.json`），则 manifest 会错误写入云 registry 目录或无权限时报错 |
+| C2 | **Cloud Pull 复制了云 `config.toml`** | P1 | 需确认 fetch 仅拉取 published package 数据（通过 API），不使用 `GET /api/settings` 结果。客户端 settings 独立维护 |
+| C3 | **Cloud Pull 下载了快照目录** | P1 | API 返回 JSON 中的 `content` 字段，不包含文件系统路径。但不能新增返回 `snapshot_path` 的端点 |
+| C4 | **Pull Manifest 路径冲突（多用户同机）** | P1 | 若 Pull Manifest 存储在项目目录或共享位置，多用户 pull 会冲突。应存储在 `~/.config/skillmgr/pull-manifest.json` 或类似位置 |
+| C5 | **Pull Manifest 部分写损坏** | P1 | 若 manifest 写入中途崩溃，下次 pull 会将所有 managed 文件误判为 unmanaged → 全部冲突。**需原子写入（write temp + rename）** |
+| C6 | **导出路径穿越** | P1 | 从服务器返回的 `id` 字段若包含 `../` 路径段，写入文件时可能逃逸 Export Target。需 sanitize 或只允许 `[a-z0-9._-]+` 格式的 id |
+| C7 | **并发 Pull 竞争** | P2 | 同一台机器上同时跑两个 `cloud pull` 进程可能交错写入 manifest。需文件锁或 advisory lock |
+
+### 4. Dry-Run、Conflict、Remove 语义
+
+| # | 风险 | 严重度 | 失败判据 |
+|---|------|--------|----------|
+| D1 | **dry-run 产生副作用** | P0 | 文件系统或 Pull Manifest 在 `--dry-run` 后发生变化。验证：`diff <(ls -la target/) <(ls -la target/ after dry-run)` 和 manifest hash 前后一致 |
+| D2 | **Unmanaged 文件被覆盖** | P0 | 测试场景：1) pull 包 A → 产生 `codex/A/SKILL.md`；2) 手动删除 manifest 中 A 的条目；3) 再次 pull → 此文件现为 unmanaged，必须报告 conflict 而非覆盖 |
+| D3 | **Remove 删除了非 manifest 管理的文件** | P0 | 测试：1) 在 target 目录手动创建 `B/SKILL.md`（不在 manifest 中）；2) pull（B 不在 published set）；3) `B/SKILL.md` 必须保留 |
+| D4 | **Remove 删除了父目录中的其他文件** | P1 | 若 `A/SKILL.md` 是 managed 但 `A/README.md` 是手动创建的，remove A 时只删 `A/SKILL.md`，不能删除整个 `A/` 目录（因为有 README.md）。或者：若 A 目录为空，可清理目录 |
+| D5 | **dry-run 报告与实际执行不一致** | P1 | TOCTOU：dry-run 和实际 pull 之间，target 目录变化。可接受的风险（默认），但 JSON report 中应有 `dry_run: true` 字段让自动化区分 |
+| D6 | **manifest 记录了不存在的文件** | P2 | 若 managed 文件被手动删除，下次 pull 应重新写入（作为 "added"），而非报告错误 |
+
+### 5. JSON PullReport 可消费性
+
+| # | 风险 | 严重度 | 失败判据 |
+|---|------|--------|----------|
+| E1 | **JSON 缺少机器可读的状态码** | P0 | 每条结果至少需 `status: "added" | "updated" | "removed" | "unchanged" | "conflict" | "error"` 字段 + `package_id` + `target` + `path`。仅靠 `reason` 字符串不够 |
+| E2 | **Exit code 0 但存在 conflict/error** | P0 | 脚本依赖 exit code 判断成功/失败。设计明确说"non-zero on failures or conflicts"。测试：制造 conflict 场景，检查 `echo $?` 非零 |
+| E3 | **JSON + 警告混合输出破坏解析** | P1 | `--json` 时 stdout 必须是纯 JSON，警告/进度/诊断必须输出到 stderr。测试：`skillmgr cloud pull --json 2>/dev/null | jq .` 必须成功 |
+| E4 | **dry-run 和 actual run 的 JSON schema 不一致** | P1 | 两者应共享相同顶层字段结构，仅通过 `dry_run: true/false` 区分。测试：json schema diff |
+| E5 | **JSON 过大无法解析** | P2 | 1000+ published packages 时的 report 大小。可接受（本地 CLI 工具），但需确认不会被截断 |
+
+### 6. Ready-for-Agent 验证命令清单
+
+以下命令必须在 PR 合并前通过：
+
+```
+# ---- Rust 基础 ----
+cargo fmt --check          # 格式检查
+cargo test --workspace     # 全部测试
+
+# ---- 前端 ----
+cd web && npm run build    # 前端构建
+
+# ---- 服务端手动验证 ----
+# 1. 启动 cloud registry（带 token）
+export SKILLMGR_TOKEN="test-token-abc123"
+cargo run -p skillmgr-cli -- --data-dir /tmp/cloud-registry init
+cargo run -p skillmgr-cli -- --data-dir /tmp/cloud-registry serve --addr 127.0.0.1:8090 --mode cloud &
+SERVER_PID=$!
+
+# 2. 验证所有 /api/* 在无 token 时返回 401
+for route in /api/status /api/settings /api/packages /api/search /api/install /api/adopt /api/sync /api/project; do
+  CODE=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8090$route")
+  [ "$CODE" != "401" ] && echo "FAIL: $route returned $CODE, expected 401"
+done
+
+# 3. 验证有 token 时可访问
+curl -s -H "Authorization: Bearer test-token-abc123" http://127.0.0.1:8090/api/status | jq .initialized
+
+# 4. Install + publish 一个测试 skill
+# （略，按现有 install 流程）
+
+# 5. 客户端 pull
+cargo run -p skillmgr-cli -- cloud pull \
+  --server http://127.0.0.1:8090 \
+  --target codex:/tmp/test-codex-target \
+  --json
+
+# 6. 验证 dry-run 不产生副作用
+BEFORE=$(sha256sum /tmp/test-codex-target/* 2>/dev/null | sort)
+cargo run -p skillmgr-cli -- cloud pull ... --dry-run
+AFTER=$(sha256sum /tmp/test-codex-target/* 2>/dev/null | sort)
+[ "$BEFORE" != "$AFTER" ] && echo "FAIL: dry-run had side effects"
+
+# 7. 验证 conflict 检测（手动创建同路径文件后 pull）
+# 8. 验证 remove（从 cloud unpublish 某包后再次 pull）
+# 9. 验证 --target 限流（只写 codex 不写 claude）
+# 10. 验证 Pull Manifest 路径（不在 cloud data-dir）
+# 11. 验证 local mode 未受影响（不带 token 的 loopback 保持可访问）
+
+# cleanup
+kill $SERVER_PID
+rm -rf /tmp/cloud-registry /tmp/test-codex-target
+```
+
+---
+
+### 总结优先级
+
+**P0（阻塞合并）：**
+- A2 — Token 不泄露到日志
+- B3/B9/B10/B15 — 所有写操作 `/api/install`、`/api/settings` PUT、`/api/packages` POST、`/api/adopt` 在 cloud 模式下完全 gate
+- C1 — Pull Manifest 写入本地目录，不复用云 manifest path
+- D1 — dry-run 零副作用
+- D2 — Unmanaged 文件不被覆盖
+- D3 — Remove 仅删除 manifest-managed 文件
+- E1 — JSON report 包含机器可读状态码
+- E2 — Conflict/error 时 exit code 非零
+
+**P1（建议修，可 fast-follow issue）：**
+- A4 — HTTP Token 传输安全提示
+- A5 — Token 不可作为 CLI 参数
+- B1 — 所有 `/api/*` 全量 gate 审计（14 个端点逐一验证）
+- C5 — Pull Manifest 原子写入
+- C6 — 导出路径 sanitize
+- D4 — Remove 不删除包含非 managed 文件的父目录
+- E3 — `--json` 纯 stdout，诊断去 stderr
+
+**P2（后续）：**
+- A6 — 失败限速
+- C7 — 并发 pull 锁
+- E5 — 超大 report 处理

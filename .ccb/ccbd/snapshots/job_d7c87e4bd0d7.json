@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_d7c87e4bd0d7",
+  "agent_name": "worker3-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "d9357a424e7c0f2a7536729e6789cb8275ba10b7d8277e960905f3a4b45da35e",
+    "last_reply_at": "2026-07-05T04:23:24.120869+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_d7c87e4bd0d7.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:23:24.120869+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_d7c87e4bd0d7 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_d7c87e4bd0d7-art_8931fd3ae3c74a6d.txt\nBytes: 5591\nSHA256: 6052d957d9f2e09bba9f08b3de2935cefde69076f60acb24099d00661255f5d2\n\nPreview:\nBoth 0001 (action bar) and 0002 (table) are integrated. The layout grid is still `360px minmax(0, 1fr)` — left table panel fixed-width, right detail panel flexible. Here is the final 0003 patch, adapted to the current code.\n\n---\n\n## 0003 Final Patch: Sticky Skill Detail Pane\n\n### CSS: `web/src/styles.css` — 4 insertions\n\n**1. `.layout` — prevent grid row stretch (line 182, add 1 property)**\n\n```css\n.layout {\n  display: grid;\n  gap: 16px;\n  grid-template-columns: 360px minmax(0, 1fr);\n  align-items: start;   /* ← add */\n}\n```\n\n**2. `.detailPanel pre` — kill fixed 360px clamp (line 392, add 1 property)**\n\n```css\n.detailPanel pre {\n  margin-top: 16px;\n  max-height: none;      /* ← add: scroll handled by .detailBody */\n}\n```\n\n**3. New blocks — after `.detailPanel pre` (after line 394)**\n\n```css\n.detailPanel {\n  position: sticky;\n  top: 24px;\n  max-height: calc(100vh - 48px);\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n}\n\n.detailBody {\n  overflow-y: auto;\n  flex: 1;\n  min-height: 0;\n}\n```\n\n**4. Mobile override — inside first `@media (max-width: 980px)` block (after line 498)**\n\n```css\n.detailPanel {\n  position: static;\n  max-height: none;\n  overflow: visible;\n}\n.detai\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "217430da-17a3-415b-bda5-a28a5506f061",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker3-coder/provider-runtime/claude/completion/events/job_d7c87e4bd0d7.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 2,
+      "updated_at": "2026-07-05T04:23:24.120869+00:00"
+    },
+    "finished_at": "2026-07-05T04:23:24.120869+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_8931fd3ae3c74a6d",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_d7c87e4bd0d7-art_8931fd3ae3c74a6d.txt",
+        "bytes": 5591,
+        "sha256": "6052d957d9f2e09bba9f08b3de2935cefde69076f60acb24099d00661255f5d2",
+        "encoding": "utf-8",
+        "preview": "Both 0001 (action bar) and 0002 (table) are integrated. The layout grid is still `360px minmax(0, 1fr)` — left table panel fixed-width, right detail panel flexible. Here is the final 0003 patch, adapted to the current code.\n\n---\n\n## 0003 Final Patch: Sticky Skill Detail Pane\n\n### CSS: `web/src/styles.css` — 4 insertions\n\n**1. `.layout` — prevent grid row stretch (line 182, add 1 property)**\n\n```css\n.layout {\n  display: grid;\n  gap: 16px;\n  grid-template-columns: 360px minmax(0, 1fr);\n  align-items: start;   /* ← add */\n}\n```\n\n**2. `.detailPanel pre` — kill fixed 360px clamp (line 392, add 1 property)**\n\n```css\n.detailPanel pre {\n  margin-top: 16px;\n  max-height: none;      /* ← add: scroll handled by .detailBody */\n}\n```\n\n**3. New blocks — after `.detailPanel pre` (after line 394)**\n\n```css\n.detailPanel {\n  position: sticky;\n  top: 24px;\n  max-height: calc(100vh - 48px);\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n}\n\n.detailBody {\n  overflow-y: auto;\n  flex: 1;\n  min-height: 0;\n}\n```\n\n**4. Mobile override — inside first `@media (max-width: 980px)` block (after line 498)**\n\n```css\n.detailPanel {\n  position: static;\n  max-height: none;\n  overflow: visible;\n}\n.detai\n...[truncated]",
+        "created_at": "2026-07-05T04:23:24.120869+00:00",
+        "expires_at": "2026-07-06T04:23:24.120869Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_d7c87e4bd0d7 is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_d7c87e4bd0d7-art_8931fd3ae3c74a6d.txt\nByte...",
+  "updated_at": "2026-07-05T04:23:24.120869+00:00"
+}

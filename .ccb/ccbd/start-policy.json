@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "record_type": "ccbd_start_policy",
+  "project_id": "e3c5147c935f61408c88eb562940cb48543bdd0d0105da4d6a07999b5e6cf278",
+  "auto_permission": true,
+  "recovery_restore": true,
+  "last_started_at": "2026-07-05T10:18:10.280687Z",
+  "source": "start_command"
+}

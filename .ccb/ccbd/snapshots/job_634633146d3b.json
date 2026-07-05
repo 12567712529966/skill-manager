@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "record_type": "completion_snapshot",
+  "job_id": "job_634633146d3b",
+  "agent_name": "worker2-coder",
+  "profile_family": "session_boundary",
+  "state": {
+    "schema_version": 2,
+    "record_type": "completion_state",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "tool_active": false,
+    "subagent_activity_seen": false,
+    "last_reply_hash": "9e2acd8eb9e4e8556bd77b7cb89a965aab4d41f56f386a4236a5e7ccebe1ed52",
+    "last_reply_at": "2026-07-05T04:11:28.054165+00:00",
+    "stable_since": null,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "latest_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_634633146d3b.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T04:11:28.054165+00:00"
+    },
+    "terminal": true
+  },
+  "latest_decision": {
+    "schema_version": 2,
+    "record_type": "completion_decision",
+    "terminal": true,
+    "status": "completed",
+    "reason": "hook_stop",
+    "confidence": "exact",
+    "reply": "CCB completion reply for job job_634633146d3b is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_634633146d3b-art_3500f1fca5d242e0.txt\nBytes: 6501\nSHA256: 8f4bc826b6f5d791e75ea7d0123ca98900532549768666f7ae986ef0261a7de3\n\nPreview:\nNow I have the full picture. The API **already returns `upstream`** (with `source`, `kind`, `commit`, `path`, `imported_at`), but the frontend `Package` type in `main.tsx` doesn't declare it — a one-line type addition unlocks the source column without any backend changes.\n\n---\n\n## 确定版：中文摘要生成规则 & category/source 兜底方案\n\n### 1. 静态标签映射表\n\n```typescript\nconst TYPE_LABEL: Record<string, string> = {\n  \"skill\": \"技能\",\n  \"mcp-server\": \"MCP服务\",\n};\n\nconst SCOPE_LABEL: Record<string, string> = {\n  \"user\": \"个人\",\n  \"project\": \"项目\",\n  \"both\": \"通用\",\n};\n\nconst CATEGORY_LABEL: Record<string, string> = {\n  \"coding\": \"编程\",\n  \"imported\": \"导入\",\n  \"adopted\": \"采纳\",\n  \"development\": \"开发\",\n  \"utility\": \"工具\",\n  \"testing\": \"测试\",\n  \"deployment\": \"部署\",\n  \"documentation\": \"文档\",\n  \"security\": \"安全\",\n  \"data\": \"数据\",\n  // 未知值直接用原值兜底，不抛异常\n};\n\nconst UPSTREAM_KIND_LABEL: Record<string, string> = {\n  \"github\": \"GitHub\",\n  \"git\": \"Git\",\n  \"local\": \"本地\",\n};\n\nconst COMPAT_LABEL: Record<string, string> = {\n  \"codex\": \"Codex\",\n  \"claude\": \"Claude\",\n  \"both\": \"Codex/Claude\",\n};\n```\n\n### 2. 中文摘要生成函数（TypeScript 伪代码）\n\n```typescript\nfunction generateChineseSummary(pkg: Package): string {\n  const typeLabel = TYPE_LABEL[pkg.type] ?? p\n...[truncated]\n\nInstruction: read the full text file above before acting when the preview is insufficient.",
+    "anchor_seen": true,
+    "reply_started": true,
+    "reply_stable": true,
+    "provider_turn_ref": "57bd5f71-62b6-4d7c-a89d-7c70053fd213",
+    "source_cursor": {
+      "schema_version": 2,
+      "record_type": "completion_cursor",
+      "source_kind": "session_event_log",
+      "opaque_cursor": "/Users/liangmingyang/project/skill-manager/.ccb/agents/worker2-coder/provider-runtime/claude/completion/events/job_634633146d3b.json",
+      "session_path": null,
+      "offset": null,
+      "line_no": null,
+      "event_seq": 3,
+      "updated_at": "2026-07-05T04:11:28.054165+00:00"
+    },
+    "finished_at": "2026-07-05T04:11:28.054165+00:00",
+    "diagnostics": {
+      "hook_event_name": "Stop",
+      "stop_hook_active": false,
+      "completion_source": "hook_artifact",
+      "reply_artifact": {
+        "schema_version": 1,
+        "kind": "completion-reply",
+        "artifact_id": "art_3500f1fca5d242e0",
+        "path": "/Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_634633146d3b-art_3500f1fca5d242e0.txt",
+        "bytes": 6501,
+        "sha256": "8f4bc826b6f5d791e75ea7d0123ca98900532549768666f7ae986ef0261a7de3",
+        "encoding": "utf-8",
+        "preview": "Now I have the full picture. The API **already returns `upstream`** (with `source`, `kind`, `commit`, `path`, `imported_at`), but the frontend `Package` type in `main.tsx` doesn't declare it — a one-line type addition unlocks the source column without any backend changes.\n\n---\n\n## 确定版：中文摘要生成规则 & category/source 兜底方案\n\n### 1. 静态标签映射表\n\n```typescript\nconst TYPE_LABEL: Record<string, string> = {\n  \"skill\": \"技能\",\n  \"mcp-server\": \"MCP服务\",\n};\n\nconst SCOPE_LABEL: Record<string, string> = {\n  \"user\": \"个人\",\n  \"project\": \"项目\",\n  \"both\": \"通用\",\n};\n\nconst CATEGORY_LABEL: Record<string, string> = {\n  \"coding\": \"编程\",\n  \"imported\": \"导入\",\n  \"adopted\": \"采纳\",\n  \"development\": \"开发\",\n  \"utility\": \"工具\",\n  \"testing\": \"测试\",\n  \"deployment\": \"部署\",\n  \"documentation\": \"文档\",\n  \"security\": \"安全\",\n  \"data\": \"数据\",\n  // 未知值直接用原值兜底，不抛异常\n};\n\nconst UPSTREAM_KIND_LABEL: Record<string, string> = {\n  \"github\": \"GitHub\",\n  \"git\": \"Git\",\n  \"local\": \"本地\",\n};\n\nconst COMPAT_LABEL: Record<string, string> = {\n  \"codex\": \"Codex\",\n  \"claude\": \"Claude\",\n  \"both\": \"Codex/Claude\",\n};\n```\n\n### 2. 中文摘要生成函数（TypeScript 伪代码）\n\n```typescript\nfunction generateChineseSummary(pkg: Package): string {\n  const typeLabel = TYPE_LABEL[pkg.type] ?? p\n...[truncated]",
+        "created_at": "2026-07-05T04:11:28.054165+00:00",
+        "expires_at": "2026-07-06T04:11:28.054165Z"
+      }
+    }
+  },
+  "latest_reply_preview": "CCB completion reply for job job_634633146d3b is larger than 4 KiB and was stored as an artifact.\nFull text: /Users/liangmingyang/project/skill-manager/.ccb/ccbd/artifacts/text/completion-reply/job_634633146d3b-art_3500f1fca5d242e0.txt\nByte...",
+  "updated_at": "2026-07-05T04:11:28.054165+00:00"
+}
